@@ -385,12 +385,22 @@ button:active {
     display: flex;
     align-items: center;
     gap: 8px;
+    min-height: 44px;
     background: rgba(24, 18, 12, 0.9);
-    padding: 5px 11px;
+    padding: 6px 14px;
     border: 2px solid #ffd700;
     border-radius: 8px;
     font-size: 0.92rem;
     font-weight: 700;
+    white-space: nowrap;
+}
+
+.hud-left #level-label {
+    background: rgba(255, 215, 0, 0.14);
+    border: 1px solid rgba(255, 215, 0, 0.45);
+    border-radius: 6px;
+    padding: 3px 10px;
+    color: #fff3c4;
 }
 
 .hud-trident {
