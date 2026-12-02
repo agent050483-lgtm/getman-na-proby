@@ -2580,89 +2580,75 @@ function triggerMiniAction() {
 }
 
 function drawCossackEggCatcher(ctx, W, H, st) {
-    // Завантажуємо чистий шаблон без статичного козака + вирізаний спрайт козака з кошиком
-    if (typeof eggTemplateCleanImg === 'undefined') {
-        window.eggTemplateCleanImg = new Image();
-        window.eggTemplateCleanImg.src = 'egg_gadget_template_clean.png';
+    if (typeof elektronikaBgImg === 'undefined') {
+        window.elektronikaBgImg = new Image();
+        window.elektronikaBgImg.src = 'egg_gadget_template_clean.png';
     }
-    if (typeof cossackEggHeroImg === 'undefined') {
-        window.cossackEggHeroImg = new Image();
-        window.cossackEggHeroImg.src = 'cossack_egg_hero.png';
+    if (typeof kozakSlotImgs === 'undefined') {
+        window.kozakSlotImgs = [
+            'kozak_slot0_up_left.png',
+            'kozak_slot1_down_left.png',
+            'kozak_slot2_up_right.png',
+            'kozak_slot3_down_right.png'
+        ].map(src => {
+            const im = new Image();
+            im.src = src;
+            return im;
+        });
     }
-    const tpl = window.eggTemplateCleanImg;
-    const heroImg = window.cossackEggHeroImg;
 
-    if (tpl && tpl.complete && tpl.naturalWidth > 0) {
-        ctx.drawImage(tpl, 0, 0, W, H);
+    const bgImg = window.elektronikaBgImg;
+    const slotImgs = window.kozakSlotImgs;
+
+    // 1. Малюємо чистий фон гаджета у точних пропорціях без зміни співвідношення сторін
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        ctx.drawImage(bgImg, 0, 0, W, H);
     } else {
         ctx.fillStyle = '#e2e0e3';
         ctx.fillRect(0, 0, W, H);
     }
 
-    // Координати 4 жолобів у межах екрана шаблону (723 x 480):
-    // 0 = верх-ліво (↖), 1 = низ-ліво (↙), 2 = верх-право (↗), 3 = низ-право (↘)
+    // 2. 4 жолоби у межах екрана гаджета:
+    // 0 = ↖ верх-ліво, 1 = ↙ низ-ліво, 2 = ↗ верх-право, 3 = ↘ низ-право
     const chutes = [
-        { slot: 0, x1: W * 0.225, y1: H * 0.34, x2: W * 0.312, y2: H * 0.445, catchX: W * 0.325, catchY: H * 0.455 },
+        { slot: 0, x1: W * 0.225, y1: H * 0.34,  x2: W * 0.312, y2: H * 0.445, catchX: W * 0.325, catchY: H * 0.455 },
         { slot: 1, x1: W * 0.225, y1: H * 0.505, x2: W * 0.312, y2: H * 0.615, catchX: W * 0.325, catchY: H * 0.625 },
-        { slot: 2, x1: W * 0.775, y1: H * 0.34, x2: W * 0.688, y2: H * 0.445, catchX: W * 0.675, catchY: H * 0.455 },
+        { slot: 2, x1: W * 0.775, y1: H * 0.34,  x2: W * 0.688, y2: H * 0.445, catchX: W * 0.675, catchY: H * 0.455 },
         { slot: 3, x1: W * 0.775, y1: H * 0.505, x2: W * 0.688, y2: H * 0.615, catchX: W * 0.675, catchY: H * 0.625 }
     ];
 
-    // Плавна анімація позиції козака та кошика з руками (вліво / вправо / вгору / вниз)
-    const targetSide = st.cossackSlot >= 2 ? 1 : -1; // -1 = дивиться вліво, +1 = дивиться вправо
-    const targetLift = (st.cossackSlot === 0 || st.cossackSlot === 2) ? -1 : 0; // -1 = верхній жолоб, 0 = нижній
-    if (typeof st.animSide === 'undefined') st.animSide = targetSide;
-    if (typeof st.animLift === 'undefined') st.animLift = targetLift;
+    // 3. Цільний спрайт козака без розрізання тулуба:
+    // slot 0 (↖ верх-ліво): віддзеркалений спрайт верхнього ловіння
+    // slot 1 (↙ низ-ліво):  цілий спрайт нижнього ловіння
+    // slot 2 (↗ верх-право): цілий спрайт верхнього ловіння
+    // slot 3 (↘ низ-право):  віддзеркалений спрайт нижнього ловіння
+    const slotPlacements = [
+        { x: W * 0.295, y: H * 0.445, w: W * 0.195, h: H * 0.255 },
+        { x: W * 0.300, y: H * 0.495, w: W * 0.180, h: H * 0.235 },
+        { x: W * 0.510, y: H * 0.445, w: W * 0.195, h: H * 0.255 },
+        { x: W * 0.520, y: H * 0.495, w: W * 0.180, h: H * 0.235 }
+    ];
+
     if (typeof st.catchBounce === 'undefined') st.catchBounce = 0;
+    if (st.catchBounce > 0) st.catchBounce = Math.max(0, st.catchBounce - 0.15);
 
-    st.animSide += (targetSide - st.animSide) * 0.28;
-    st.animLift += (targetLift - st.animLift) * 0.28;
-    if (st.catchBounce > 0) st.catchBounce = Math.max(0, st.catchBounce - 0.12);
+    const activeSlot = Math.max(0, Math.min(3, st.cossackSlot || 0));
+    const activeImg = slotImgs[activeSlot];
+    const pos = slotPlacements[activeSlot];
+    const bounceY = -Math.sin(st.catchBounce * Math.PI) * (H * 0.015);
 
-    const facingRight = st.animSide >= 0;
-    const isUpper = st.animLift < -0.45;
-    const liftOffsetY = st.animLift * (H * 0.145) - Math.sin(st.catchBounce * Math.PI) * 8;
-    const stepShiftX = st.animSide * (W * 0.068);
-
-    // Малюємо козака з анімованим рухом рук і кошика в потрібну сторону
-    ctx.save();
-    const centerX = W * 0.5 + stepShiftX;
-    const baseY = H * 0.768;
-    ctx.translate(centerX, baseY);
-    if (facingRight) {
-        ctx.scale(-1, 1); // Оригінальний спрайт у шаблоні дивиться вліво, віддзеркалюємо коли дивиться вправо
+    if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
+        ctx.drawImage(activeImg, pos.x, pos.y + bounceY, pos.w, pos.h);
     }
 
-    if (heroImg && heroImg.complete && heroImg.naturalWidth > 0) {
-        const hw = W * 0.205;
-        const hh = H * 0.375;
-        // Нижня частина тіла козака (ноги в червоних шароварах та тулуб) стоїть на землі
-        ctx.drawImage(
-            heroImg,
-            0, heroImg.naturalHeight * 0.44, heroImg.naturalWidth, heroImg.naturalHeight * 0.56,
-            -hw * 0.46, -hh * 0.56, hw, hh * 0.56
-        );
-        // Верхня частина (голова з оселедцем, руки та кошик) плавно піднімається/опускається до верхнього чи нижнього жолоба
-        ctx.save();
-        ctx.translate(0, liftOffsetY * 0.65);
-        ctx.rotate(st.animLift * 0.14);
-        ctx.drawImage(
-            heroImg,
-            0, 0, heroImg.naturalWidth, heroImg.naturalHeight * 0.52,
-            -hw * 0.48, -hh * 1.02, hw, hh * 0.52
-        );
-        ctx.restore();
-    }
-    ctx.restore();
-
-    // LCD-табло монеток і яєць у верхньому правому куті екрана гаджета
+    // 4. Табло рахунку на екрані гаджета
     ctx.save();
-    ctx.fillStyle = '#181818';
-    ctx.font = 'bold 21px monospace';
-    ctx.fillText(`🪙${String(st.coins).padStart(3, '0')}  🥚${st.eggsCaught}`, W * 0.515, H * 0.305);
+    ctx.fillStyle = '#141414';
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText(`🪙${String(st.coins).padStart(3, '0')}  🥚${st.eggsCaught}`, W * 0.425, H * 0.285);
     ctx.restore();
 
-    // Спавн та рух яєць по жолобах
+    // 5. Кочення яєць по жолобах
     st.spawnTimer++;
     const spawnInterval = Math.max(28, 54 - Math.floor(st.eggsCaught / 5));
     if (st.spawnTimer % spawnInterval === 0) {
@@ -2681,7 +2667,7 @@ function drawCossackEggCatcher(ctx, W, H, st) {
         ctx.translate(ex, ey);
         ctx.rotate(eg.t * 6 * (eg.slot < 2 ? 1 : -1));
         ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#181818';
+        ctx.strokeStyle = '#141414';
         ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.ellipse(0, 0, 7.5, 10.5, 0, 0, Math.PI * 2);
@@ -2690,19 +2676,19 @@ function drawCossackEggCatcher(ctx, W, H, st) {
         ctx.restore();
 
         if (eg.t >= 1) {
-            if (st.cossackSlot === eg.slot) {
+            if (activeSlot === eg.slot) {
                 st.eggsCaught += 1;
                 st.catchBounce = 1.0;
-                addMiniCoins(st, 1); // +1 монетка за кожне спіймане яйце
+                addMiniCoins(st, 1);
                 playSfx('pickup');
             } else {
                 st.missed += 1;
                 st.coins = Math.max(0, st.coins - 1);
                 st.score = Math.max(0, st.score - 1);
                 playSfx('enemy_hit');
-                ctx.fillStyle = '#181818';
+                ctx.fillStyle = '#141414';
                 ctx.beginPath();
-                ctx.ellipse(ch.catchX, H * 0.745, 13, 4.5, 0, 0, Math.PI * 2);
+                ctx.ellipse(ch.catchX, H * 0.728, 13, 4.5, 0, 0, Math.PI * 2);
                 ctx.fill();
             }
             st.eggs.splice(i, 1);
