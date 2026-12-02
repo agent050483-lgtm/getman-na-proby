@@ -514,8 +514,8 @@ button:active {
 
 /* МІНІ-ІГРИ НА ВЕСЬ ЕКРАН З ПРОПОРЦІЙНИМ ГАДЖЕТОМ */
 .minigame-fullscreen-overlay {
-    padding: 8px 12px;
-    background: rgba(8, 6, 4, 0.94);
+    padding: 4px 8px;
+    background: rgba(6, 5, 4, 0.96);
     z-index: 2500;
 }
 
@@ -527,66 +527,27 @@ button:active {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 6px 10px 10px;
+    justify-content: center;
+    gap: 8px;
+    padding: 6px;
     box-sizing: border-box;
 }
 
-.minigame-top-bar {
-    width: 100%;
-    max-width: 1280px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    background: rgba(34, 20, 9, 0.9);
-    border: 2px solid #ffd700;
-    border-radius: 10px;
-    padding: 6px 14px;
-    flex-shrink: 0;
-}
-
-.minigame-top-bar h2 {
-    margin: 0;
-    font-size: clamp(1rem, 2vw, 1.35rem);
-    color: #ffd700;
-}
-
-.minigame-hint {
-    margin: 0;
-    font-size: clamp(0.85rem, 1.5vw, 1rem);
-    font-weight: 700;
-    color: #fff4cc;
-}
-
-.minigame-stats {
-    background: #1b0f06;
-    color: #ffd700;
-    border: 2px solid #ffd700;
-    border-radius: 8px;
-    padding: 4px 12px;
-    font-weight: 700;
-    font-size: clamp(0.9rem, 1.6vw, 1.05rem);
-    white-space: nowrap;
-}
-
-/* Пропорції завантаженого гаджета: 591 x 266 */
+/* Пропорції завантаженого гаджета: 591 x 266 — максимально на весь екран */
 .gadget-fullscreen-stage {
     position: relative;
     aspect-ratio: 591 / 266;
-    width: min(96vw, calc((100vh - 135px) * (591 / 266)));
+    width: min(98vw, calc((100vh - 68px) * (591 / 266)));
     height: auto;
-    max-width: 96vw;
-    max-height: calc(100vh - 135px);
+    max-width: 98vw;
+    max-height: calc(100vh - 68px);
     display: flex;
     align-items: center;
     justify-content: center;
     border: 3px solid #ffd700;
     border-radius: 14px;
     overflow: hidden;
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8);
     background: #ececec;
     flex-shrink: 0;
 }
@@ -641,9 +602,9 @@ button:active {
 
 .minigame-bottom-bar button {
     min-width: 120px;
-    height: 42px;
+    height: 40px;
     padding: 0 18px;
-    font-size: 1rem;
+    font-size: 0.98rem;
     border-radius: 10px;
 }
 

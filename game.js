@@ -512,10 +512,10 @@ const LEVELS = [
     {
         era: 0,
         shortTitle: "1. ЗАПОРОЗЬКА СІЧ (1556)",
-        desc: "Мала Хортиця, укріплення Байди та 4 поверхи оборони.",
+        desc: "Мала Хортиця, укріплення Байди та козацькі укріплення.",
         name: "РІВЕНЬ 1: ЗАПОРОЗЬКА СІЧ (1556)",
         historyTitle: "1556 РІК — ЗАСНУВАННЯ СІЧІ НА МАЛІЙ ХОРТИЦІ",
-        historyText: "Козацькі укріплення стають форпостом свободи. Підіймайся на 4 поверхи вгору по драбинах і канатах, розбивай ящики та стережися пляшки горілки!",
+        historyText: "Козацькі укріплення стають форпостом свободи. Підіймайся вгору по драбинах і канатах, розбивай ящики та стережися пляшки горілки!",
         sky: ["#1e3c72", "#2a5298"],
         ground: "#3b5e2b",
         sceneType: "cossack_sich",
@@ -1713,7 +1713,7 @@ function update() {
         if (particles[i].life <= 0) particles.splice(i, 1);
     }
 
-    // КАМЕРА ПЛАВНО РУХАЄТЬСЯ ЗА ГЕРОЄМ ПО X ТА ПО Y (ПО ВСІХ 4 ПОВЕРХАХ)
+    // КАМЕРА ПЛАВНО РУХАЄТЬСЯ ЗА ГЕРОЄМ ПО X ТА ПО Y (ПО ВСІХ ЯРУСАХ)
     const maxCamX = Math.max(0, LEVEL_WIDTH - canvas.width);
     const maxCamY = Math.max(0, (groundY + 52) - canvas.height);
 
@@ -1748,7 +1748,7 @@ function updateHUD() {
     const hulkTag = player.scale >= 1.44 ? " (ХАЛК!)" : (player.scale > 1.05 ? ` (${player.scale.toFixed(1)}x)` : "");
     document.getElementById('hp-bar').innerText = "❤️".repeat(Math.max(0, player.hp)) + hulkTag;
     document.getElementById('level-label').innerText = lvl.shortTitle;
-    document.getElementById('mode-label').innerText = lvl.flyingCar ? "Режим: Літаюча машина" : "Яруси: 4 поверхи";
+    document.getElementById('mode-label').innerText = lvl.flyingCar ? "Режим: Літаюча машина" : lvl.shortTitle;
     const coinEl = document.getElementById('coin-count');
     if (coinEl) coinEl.innerText = `${player.coins || 0}`;
     document.getElementById('knife-count').innerText = `${player.knives}`;
@@ -2423,8 +2423,8 @@ function startMiniGameForLevel(lvlIdx) {
     const meta = MINI_GAME_META[lvlIdx] || MINI_GAME_META[0];
 
     modal.classList.toggle('minigame-bw-mode', lvlIdx === 0);
-    titleEl.innerText = meta.title;
-    hintEl.innerText = meta.hint;
+    if (titleEl) titleEl.innerText = meta.title;
+    if (hintEl) hintEl.innerText = meta.hint;
     modal.classList.remove('hidden');
 
     const cols = 8, rows = 12;
@@ -2600,7 +2600,7 @@ function drawCossackEggCatcher(ctx, W, H, st) {
     const bgImg = window.elektronikaGadgetImg;
     const slotImgs = window.kozakSlotImgs;
 
-    // 1. Малюємо спрайт гаджета у точних пропорціях на весь екран міні-гри
+    // 1. Спрайт гаджета у точних пропорціях на весь екран без зайвих написів
     if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
         ctx.drawImage(bgImg, 0, 0, W, H);
     } else {
@@ -2608,16 +2608,16 @@ function drawCossackEggCatcher(ctx, W, H, st) {
         ctx.fillRect(0, 0, W, H);
     }
 
-    // 2. 4 жолоби всередині екрана гаджета:
-    // slot 0 = верх-ліво (↖), slot 1 = низ-ліво (↙), slot 2 = верх-право (↗), slot 3 = низ-право (↘)
+    // 2. 4 жолоби точно по червоних схилах усередині екрана гаджета (591x266):
+    // slot 0 = верх-ліво (↖), slot 1 = низ-ліво (↙ червоний схил), slot 2 = верх-право (↗), slot 3 = низ-право (↘ червоний схил)
     const chutes = [
-        { slot: 0, x1: W * 0.285, y1: H * 0.37, x2: W * 0.372, y2: H * 0.51, catchX: W * 0.382, catchY: H * 0.52 },
-        { slot: 1, x1: W * 0.285, y1: H * 0.56, x2: W * 0.372, y2: H * 0.70, catchX: W * 0.382, catchY: H * 0.71 },
-        { slot: 2, x1: W * 0.755, y1: H * 0.37, x2: W * 0.668, y2: H * 0.51, catchX: W * 0.658, catchY: H * 0.52 },
-        { slot: 3, x1: W * 0.755, y1: H * 0.56, x2: W * 0.668, y2: H * 0.70, catchX: W * 0.658, catchY: H * 0.71 }
+        { slot: 0, x1: W * 0.295, y1: H * 0.415, x2: W * 0.372, y2: H * 0.495, catchX: W * 0.382, catchY: H * 0.505 },
+        { slot: 1, x1: W * 0.296, y1: H * 0.555, x2: W * 0.374, y2: H * 0.642, catchX: W * 0.382, catchY: H * 0.645 },
+        { slot: 2, x1: W * 0.745, y1: H * 0.415, x2: W * 0.668, y2: H * 0.495, catchX: W * 0.658, catchY: H * 0.505 },
+        { slot: 3, x1: W * 0.744, y1: H * 0.555, x2: W * 0.666, y2: H * 0.642, catchX: W * 0.658, catchY: H * 0.645 }
     ];
 
-    // 3. Цільний спрайт козака без розрізання тіла у кожній з 4 позицій ловіння
+    // 3. Цільний спрайт козака без розрізання тіла у кожній з 4 позицій
     const slotPlacements = [
         { x: W * 0.355, y: H * 0.455, w: W * 0.145, h: H * 0.285 },
         { x: W * 0.360, y: H * 0.545, w: W * 0.135, h: H * 0.255 },
@@ -2637,14 +2637,7 @@ function drawCossackEggCatcher(ctx, W, H, st) {
         ctx.drawImage(activeImg, pos.x, pos.y + bounceY, pos.w, pos.h);
     }
 
-    // 4. Табло рахунку на екрані гаджета
-    ctx.save();
-    ctx.fillStyle = '#141414';
-    ctx.font = `bold ${Math.max(16, Math.round(H * 0.042))}px monospace`;
-    ctx.fillText(`🪙${String(st.coins).padStart(3, '0')}  🥚${st.eggsCaught}`, W * 0.415, H * 0.22);
-    ctx.restore();
-
-    // 5. Рух яєць по жолобах
+    // 4. Кочення яєць точно по червоному схилу жолоба (без просідання нижче лінії)
     st.spawnTimer++;
     const spawnInterval = Math.max(28, 54 - Math.floor(st.eggsCaught / 5));
     if (st.spawnTimer % spawnInterval === 0) {
@@ -2656,8 +2649,10 @@ function drawCossackEggCatcher(ctx, W, H, st) {
         const eg = st.eggs[i];
         const ch = chutes[eg.slot];
         eg.t += eg.speed;
-        const ex = ch.x1 + (ch.x2 - ch.x1) * Math.min(1, eg.t);
-        const ey = ch.y1 + (ch.y2 - ch.y1) * Math.min(1, eg.t) - H * 0.015;
+        const clampedT = Math.min(1, eg.t);
+        const eggRy = H * 0.022;
+        const ex = ch.x1 + (ch.x2 - ch.x1) * clampedT;
+        const ey = (ch.y1 + (ch.y2 - ch.y1) * clampedT) - eggRy * 0.78;
 
         ctx.save();
         ctx.translate(ex, ey);
@@ -2666,7 +2661,7 @@ function drawCossackEggCatcher(ctx, W, H, st) {
         ctx.strokeStyle = '#141414';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.ellipse(0, 0, W * 0.011, H * 0.024, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, W * 0.011, eggRy, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.restore();
