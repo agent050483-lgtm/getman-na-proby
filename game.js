@@ -2,13 +2,8 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
 function resize() {
-    const w = window.innerWidth || document.documentElement.clientWidth || (window.screen && window.screen.width) || 1280;
-    const h = window.innerHeight || document.documentElement.clientHeight || (window.screen && window.screen.height) || 720;
-    canvas.width = Math.max(320, w);
-    canvas.height = Math.max(240, h);
-    if (gameRunning && typeof draw === 'function') {
-        draw();
-    }
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
 }
 window.addEventListener('resize', resize);
 resize();
@@ -719,7 +714,7 @@ function drawLevelThumbnail(cvs, lvl) {
         return;
     }
     if (lvl.sceneType === 'modern_bridge') {
-        if (bgBridgeVideo && bgBridgeVideo.ready && bgBridgeVideo.readyState >= 2 && bgBridgeVideo.videoWidth > 0 && bgBridgeVideo.videoHeight > 0) {
+        if (bgBridgeVideo && bgBridgeVideo.ready && bgBridgeVideo.readyState >= 2) {
             tctx.drawImage(bgBridgeVideo, 0, 0, w, h);
             return;
         }
@@ -729,7 +724,7 @@ function drawLevelThumbnail(cvs, lvl) {
         }
     }
     if (lvl.sceneType === 'cossack_sich') {
-        if (bgSichVideo && bgSichVideo.ready && bgSichVideo.readyState >= 2 && bgSichVideo.videoWidth > 0 && bgSichVideo.videoHeight > 0) {
+        if (bgSichVideo && bgSichVideo.ready && bgSichVideo.readyState >= 2) {
             tctx.drawImage(bgSichVideo, 0, 0, w, h);
             return;
         }
@@ -739,7 +734,7 @@ function drawLevelThumbnail(cvs, lvl) {
         }
     }
     if (!lvl.bgKey && lvl.sceneType !== 'modern_bridge' && lvl.sceneType !== 'cossack_sich') {
-        if (bgVillageVideo && bgVillageVideo.ready && bgVillageVideo.readyState >= 2 && bgVillageVideo.videoWidth > 0 && bgVillageVideo.videoHeight > 0) {
+        if (bgVillageVideo && bgVillageVideo.ready && bgVillageVideo.readyState >= 2) {
             tctx.drawImage(bgVillageVideo, 0, 0, w, h);
             return;
         }
@@ -836,8 +831,8 @@ let cameraY = 0;
 const GRAVITY = 0.65;
 
 // Збільшений розмір світу: довжина 3400px та 4 поверхи вгору!
-const LEVEL_WIDTH = 7800;
-const LEVEL_FINISH_X = 7450;
+const LEVEL_WIDTH = 4100;
+const LEVEL_FINISH_X = 3900;
 
 const BASE_PLAYER_W = 78;
 const BASE_PLAYER_H = 132;
@@ -941,167 +936,111 @@ const COSSACK_PLAT_CATALOG = [
 ];
 
 // Рівномірне масштабування платформ (1.35x) для просторіших ярусів
-const PLATFORM_SCALE = 2.70;
-
-function randInt(min, max) {
-    return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
-function randFloat(min, max) {
-    return min + Math.random() * (max - min);
-}
+const PLATFORM_SCALE = 1.35;
 
 function buildLevelPlatforms(lvl, groundY) {
-    const generated = [];
-    let cursorX = 320;
-    const maxRight = LEVEL_WIDTH - 480;
+    if (lvl.era !== 0) {
+        const rawPlats = [
+            { x: 340,  y: groundY - 165, w: 260, h: 18 },
+            { x: 860,  y: groundY - 165, w: 300, h: 18 },
+            { x: 1520, y: groundY - 165, w: 280, h: 18 },
+            { x: 2150, y: groundY - 165, w: 300, h: 18 },
+            { x: 2780, y: groundY - 165, w: 320, h: 18 },
+            { x: 3360, y: groundY - 165, w: 310, h: 18 },
+            { x: 520,  y: groundY - 330, w: 280, h: 18 },
+            { x: 1280, y: groundY - 330, w: 320, h: 18 },
+            { x: 1980, y: groundY - 330, w: 290, h: 18 },
+            { x: 2620, y: groundY - 330, w: 300, h: 18 },
+            { x: 3220, y: groundY - 330, w: 320, h: 18 },
+            { x: 740,  y: groundY - 495, w: 300, h: 18 },
+            { x: 1780, y: groundY - 495, w: 340, h: 18 },
+            { x: 2420, y: groundY - 495, w: 310, h: 18 },
+            { x: 3040, y: groundY - 495, w: 330, h: 18 },
+            { x: 1060, y: groundY - 660, w: 340, h: 18 },
+            { x: 2280, y: groundY - 660, w: 420, h: 18 },
+            { x: 2920, y: groundY - 660, w: 380, h: 18 }
+        ];
+        return rawPlats.map(p => ({
+            x: p.x,
+            y: p.y,
+            w: Math.round(p.w * PLATFORM_SCALE),
+            h: Math.round(p.h * PLATFORM_SCALE)
+        }));
+    }
 
+    // На 1-му рівні залишаємо ТІЛЬКИ нижній ярус платформ зі стежкою (без верхніх поверхів)
     if (lvl.era === 0 && currentLevelIdx === 0) {
-        // Кожного разу випадкові платформи вздовж 1-го рівня зі збільшеним розміром (x2) та проміжками для падіння між ними
-        while (cursorX < maxRight) {
-            const specIdx = randInt(0, COSSACK_PLAT_CATALOG.length - 1);
-            const sp = COSSACK_PLAT_CATALOG[specIdx];
-            const baseW = randInt(260, 380);
-            const scaledW = Math.round(baseW * PLATFORM_SCALE);
+        const lvl1Layout = [
+            { specIdx: 4, x: 250,  pathY: groundY - 142, w: 300 },
+            { specIdx: 0, x: 750,  pathY: groundY - 150, w: 420 },
+            { specIdx: 5, x: 1380, pathY: groundY - 142, w: 320 },
+            { specIdx: 1, x: 1890, pathY: groundY - 152, w: 430 },
+            { specIdx: 6, x: 2520, pathY: groundY - 142, w: 310 },
+            { specIdx: 2, x: 3000, pathY: groundY - 150, w: 430 },
+            { specIdx: 7, x: 3560, pathY: groundY - 140, w: 290 }
+        ];
+        return lvl1Layout.map(item => {
+            const sp = COSSACK_PLAT_CATALOG[item.specIdx];
+            const scaledW = Math.round(item.w * PLATFORM_SCALE);
             const drawH = Math.round(scaledW * (sp.natH / sp.natW));
             const walkOffset = Math.round(drawH * sp.walkRatio);
-            const pathY = groundY - randInt(145, 195);
-
-            generated.push({
-                x: cursorX,
-                y: pathY,
+            return {
+                x: item.x,
+                y: item.pathY,
                 w: scaledW,
-                h: 28,
+                h: 22,
                 cossackSpriteKey: sp.key,
-                drawTop: pathY - walkOffset,
+                drawTop: item.pathY - walkOffset,
                 drawH: drawH
-            });
-
-            // Гарантований проміжок між платформами, щоб герой міг впасти вниз або перестрибнути
-            const gap = randInt(320, 560);
-            cursorX += scaledW + gap;
-        }
-        return generated;
-    }
-
-    if (lvl.era === 0) {
-        // Багатоярусні випадкові платформи 1-ї епохи на 3 висотах (нижній, середній, верхній яруси)
-        const tiers = [
-            { minDrop: 155, maxDrop: 195, count: 6, minW: 260, maxW: 360, gapMin: 360, gapMax: 580 },
-            { minDrop: 385, maxDrop: 445, count: 5, minW: 260, maxW: 350, gapMin: 440, gapMax: 680 },
-            { minDrop: 585, maxDrop: 660, count: 4, minW: 270, maxW: 360, gapMin: 520, gapMax: 780 }
-        ];
-        for (const t of tiers) {
-            let tx = randInt(340, 540);
-            for (let i = 0; i < t.count && tx < maxRight; i++) {
-                const sp = COSSACK_PLAT_CATALOG[randInt(0, COSSACK_PLAT_CATALOG.length - 1)];
-                const scaledW = Math.round(randInt(t.minW, t.maxW) * PLATFORM_SCALE);
-                const drawH = Math.round(scaledW * (sp.natH / sp.natW));
-                const walkOffset = Math.round(drawH * sp.walkRatio);
-                const pathY = groundY - randInt(t.minDrop, t.maxDrop);
-
-                generated.push({
-                    x: tx,
-                    y: pathY,
-                    w: scaledW,
-                    h: 28,
-                    cossackSpriteKey: sp.key,
-                    drawTop: pathY - walkOffset,
-                    drawH: drawH
-                });
-                tx += scaledW + randInt(t.gapMin, t.gapMax);
-            }
-        }
-        return generated;
-    }
-
-    // Випадкові платформи для 2-ї та 3-ї епох (збільшені пропорційно у 2 рази з проміжками)
-    const eraTiers = [
-        { minDrop: 160, maxDrop: 205, count: 6, minW: 240, maxW: 340, gapMin: 380, gapMax: 620 },
-        { minDrop: 340, maxDrop: 395, count: 5, minW: 250, maxW: 350, gapMin: 460, gapMax: 700 },
-        { minDrop: 520, maxDrop: 590, count: 4, minW: 260, maxW: 360, gapMin: 540, gapMax: 780 }
-    ];
-    for (const t of eraTiers) {
-        let tx = randInt(360, 560);
-        for (let i = 0; i < t.count && tx < maxRight; i++) {
-            const scaledW = Math.round(randInt(t.minW, t.maxW) * PLATFORM_SCALE);
-            const scaledH = Math.round(18 * PLATFORM_SCALE);
-            const py = groundY - randInt(t.minDrop, t.maxDrop);
-            generated.push({
-                x: tx,
-                y: py,
-                w: scaledW,
-                h: scaledH
-            });
-            tx += scaledW + randInt(t.gapMin, t.gapMax);
-        }
-    }
-    return generated;
-}
-
-function buildSixEnemiesForLevel(lvl, groundY, levelPlatforms) {
-    const pool = ERA_ENEMY_TYPES[lvl.era] || ERA_ENEMY_TYPES[0];
-    const spawned = [];
-    const totalCount = randInt(6, 9);
-
-    for (let i = 0; i < totalCount; i++) {
-        const template = pool[randInt(0, pool.length - 1)];
-        const ew = Math.round((template.flying ? 86 : 82) * 1.2);
-        const eh = Math.round((template.flying ? 74 : 130) * 1.2);
-
-        const usePlatform = (levelPlatforms && levelPlatforms.length > 0) && (i % 2 === 1 || levelPlatforms.length > 0) && (Math.random() < 0.72);
-        let minBoundX = 320;
-        let maxBoundX = LEVEL_WIDTH - 420;
-        let supportY = groundY;
-        let platIdx = null;
-
-        if (usePlatform) {
-            platIdx = randInt(0, levelPlatforms.length - 1);
-            const p = levelPlatforms[platIdx];
-            supportY = p.y;
-            minBoundX = p.x + 18;
-            maxBoundX = Math.max(minBoundX + 60, p.x + p.w - ew - 18);
-        } else {
-            const segW = Math.floor((LEVEL_WIDTH - 800) / totalCount);
-            const segStart = 360 + i * segW;
-            minBoundX = segStart;
-            maxBoundX = Math.min(LEVEL_WIDTH - 420, segStart + randInt(240, 440));
-        }
-
-        const span = Math.max(40, maxBoundX - minBoundX);
-        const startX0 = randInt(minBoundX, Math.max(minBoundX, maxBoundX - 24));
-        const footY = template.flying ? (supportY - randInt(28, 65)) : supportY;
-        const topY = footY - eh;
-        const dir = Math.random() < 0.5 ? -1 : 1;
-        const speedMag = randFloat(1.3, 2.7);
-
-        spawned.push({
-            x: startX0,
-            y: topY,
-            baseY: topY,
-            w: ew,
-            h: eh,
-            vx: dir * speedMag,
-            vy: 0,
-            startX: minBoundX,
-            range: span,
-            supportY: supportY,
-            platIdx: platIdx,
-            hp: template.hp,
-            era: lvl.era,
-            spriteKey: template.spriteKey,
-            fallbackKey: template.fallbackKey,
-            label: template.label,
-            country: template.country,
-            weapon: template.weapon,
-            lore: template.lore,
-            flying: template.flying,
-            defeated: false,
-            animPhase: randFloat(0, 6.28)
+            };
         });
     }
 
-    return spawned;
+    // Нова перебудова платформ 1-ї епохи (високі яруси, куди не дострибнути подвійним стрибком — потрібен канат або драбина)
+    const layout = [
+        // 1-й поверх вгору (стежка на groundY - 155)
+        { specIdx: 4, x: 300,  pathY: groundY - 155, w: 280 },
+        { specIdx: 0, x: 820,  pathY: groundY - 155, w: 360 },
+        { specIdx: 5, x: 1490, pathY: groundY - 155, w: 300 },
+        { specIdx: 1, x: 2120, pathY: groundY - 155, w: 360 },
+        { specIdx: 2, x: 2760, pathY: groundY - 155, w: 360 },
+        { specIdx: 3, x: 3360, pathY: groundY - 155, w: 330 },
+
+        // 2-й поверх вгору (високий ярус на groundY - 395 — не дострибнути подвійним стрибком, лише по драбині/канату)
+        { specIdx: 6, x: 480,  pathY: groundY - 395, w: 310 },
+        { specIdx: 1, x: 1240, pathY: groundY - 395, w: 360 },
+        { specIdx: 7, x: 1950, pathY: groundY - 395, w: 300 },
+        { specIdx: 3, x: 2590, pathY: groundY - 395, w: 340 },
+        { specIdx: 0, x: 3200, pathY: groundY - 395, w: 350 },
+
+        // 3-й поверх вгору (стежка на groundY - 565)
+        { specIdx: 2, x: 700,  pathY: groundY - 565, w: 350 },
+        { specIdx: 0, x: 1740, pathY: groundY - 565, w: 380 },
+        { specIdx: 5, x: 2400, pathY: groundY - 565, w: 330 },
+        { specIdx: 2, x: 3020, pathY: groundY - 565, w: 360 },
+
+        // 4-й поверх вгору (висока цитадель на groundY - 820 — лише по канату або драбині)
+        { specIdx: 3, x: 1020, pathY: groundY - 820, w: 380 },
+        { specIdx: 0, x: 2240, pathY: groundY - 820, w: 440 },
+        { specIdx: 1, x: 2900, pathY: groundY - 820, w: 400 }
+    ];
+
+    return layout.map(item => {
+        const sp = COSSACK_PLAT_CATALOG[item.specIdx];
+        const scaledW = Math.round(item.w * PLATFORM_SCALE);
+        const drawH = Math.round(scaledW * (sp.natH / sp.natW));
+        const walkOffset = Math.round(drawH * sp.walkRatio);
+        const drawTop = item.pathY - walkOffset;
+        return {
+            x: item.x,
+            y: item.pathY,
+            w: scaledW,
+            h: Math.round(16 * PLATFORM_SCALE),
+            cossackSpriteKey: sp.key,
+            drawTop: drawTop,
+            drawH: drawH
+        };
+    });
 }
 
 function buildSixEnemiesForLevel(lvl, groundY, levelPlatforms) {
@@ -1249,86 +1188,48 @@ function initLevel(levelIdx) {
         { x: 2480, y: groundY - 660, h: 330 }
     ]);
 
-        const safePlats = (platforms && platforms.length > 0) ? platforms : [];
-    const pickRandPlat = () => safePlats.length > 0 ? safePlats[randInt(0, safePlats.length - 1)] : null;
+    crates = lvl.flyingCar ? [] : (isLvl1OnlyBottom ? [
+        { x: 220,  y: groundY - 58, w: 58, h: 58, hits: 0, maxHits: 2, reward: 'pistol', broken: false, vx: 0, vy: 0, hitCooldown: 0 },
+        { x: platforms[1].x + 90, y: platforms[1].y - 58, w: 58, h: 58, hits: 0, maxHits: 2, reward: 'heart',  broken: false, vx: 0, vy: 0, hitCooldown: 0 },
+        { x: platforms[3].x + 110, y: platforms[3].y - 58, w: 58, h: 58, hits: 0, maxHits: 2, reward: 'pistol', broken: false, vx: 0, vy: 0, hitCooldown: 0 }
+    ] : [
+        { x: 270,  y: groundY - 58,  w: 58, h: 58, hits: 0, maxHits: 2, reward: 'pistol', broken: false, vx: 0, vy: 0, hitCooldown: 0 },
+        { x: 1380, y: (lvl.era === 0 ? groundY - 453 : groundY - 388), w: 58, h: 58, hits: 0, maxHits: 2, reward: 'heart',  broken: false, vx: 0, vy: 0, hitCooldown: 0 },
+        { x: 2360, y: (lvl.era === 0 ? groundY - 878 : groundY - 718), w: 58, h: 58, hits: 0, maxHits: 2, reward: 'pistol', broken: false, vx: 0, vy: 0, hitCooldown: 0 }
+    ]);
 
-    const crateCount = lvl.flyingCar ? 0 : randInt(3, 5);
-    crates = [];
-    const crateRewards = ['pistol', 'heart', 'knife'];
-    for (let c = 0; c < crateCount; c++) {
-        const rp = pickRandPlat();
-        const cx = rp ? randInt(rp.x + 24, Math.max(rp.x + 30, rp.x + rp.w - 84)) : randInt(350, LEVEL_WIDTH - 650);
-        const cy = rp ? (rp.y - 58) : (groundY - 58);
-        crates.push({
-            x: cx,
-            y: cy,
-            w: 58,
-            h: 58,
-            hits: 0,
-            maxHits: 2,
-            reward: crateRewards[c % crateRewards.length],
-            broken: false,
-            vx: 0,
-            vy: 0,
-            hitCooldown: 0
-        });
-    }
-
-    const barrelCount = lvl.flyingCar ? 0 : randInt(3, 5);
-    barrels = [];
-    for (let b = 0; b < barrelCount; b++) {
-        const useP = safePlats.length > 0 && Math.random() < 0.5;
-        const rp = useP ? pickRandPlat() : null;
-        const bx = rp ? randInt(rp.x + 20, Math.max(rp.x + 25, rp.x + rp.w - 76)) : randInt(420, LEVEL_WIDTH - 650);
-        const by = rp ? (rp.y - 52) : (groundY - 52);
-        barrels.push({
-            x: bx,
-            y: by,
-            w: 52,
-            h: 52,
-            vx: 0,
-            vy: 0,
-            angle: 0,
-            minX: bx,
-            maxX: bx,
-            chopped: false,
-            hitCooldown: 0
-        });
-    }
+    barrels = lvl.flyingCar ? [] : [
+        { x: 460,  y: groundY - 52, w: 52, h: 52, vx: 0, vy: 0, angle: 0, minX: 460,  maxX: 460,  chopped: false, hitCooldown: 0 },
+        { x: 1340, y: groundY - 52, w: 52, h: 52, vx: 0, vy: 0, angle: 0, minX: 1340, maxX: 1340, chopped: false, hitCooldown: 0 },
+        { x: 2320, y: groundY - 52, w: 52, h: 52, vx: 0, vy: 0, angle: 0, minX: 2320, maxX: 2320, chopped: false, hitCooldown: 0 }
+    ];
 
     enemies = buildSixEnemiesForLevel(lvl, groundY, platforms);
 
-    // Випадкові бонуси, пляшка горілки та портал міні-гри щоразу при створенні рівня
-    items = [];
-    const bonusTypes = ['knife', 'pistol', 'heart', 'knife', 'heart'];
-    for (let k = 0; k < bonusTypes.length; k++) {
-        const rp = pickRandPlat();
-        const ix = rp ? randInt(rp.x + 25, Math.max(rp.x + 30, rp.x + rp.w - 80)) : randInt(400, LEVEL_WIDTH - 700);
-        const iy = rp ? (rp.y - 62) : (groundY - 62);
-        items.push({ x: ix, y: iy, type: bonusTypes[k], vx: 0, vy: 0, collected: false });
-    }
+    // Бонуси + 1 ПЛЯШКА ГОРІЛКИ НА КОЖНОМУ РІВНІ (на 1-му рівні прив'язані до стежок нижніх платформ)
+    items = isLvl1OnlyBottom ? [
+        { x: platforms[0].x + Math.round(platforms[0].w * 0.45), y: platforms[0].y - 58, type: 'knife',   vx: 0, vy: 0, collected: false },
+        { x: platforms[1].x + Math.round(platforms[1].w * 0.65), y: platforms[1].y - 58, type: 'pistol',  vx: 0, vy: 0, collected: false },
+        { x: platforms[2].x + Math.round(platforms[2].w * 0.48), y: platforms[2].y - 58, type: 'heart',   vx: 0, vy: 0, collected: false },
+        { x: platforms[4].x + Math.round(platforms[4].w * 0.45), y: platforms[4].y - 58, type: 'knife',   vx: 0, vy: 0, collected: false },
+        { x: platforms[5].x + Math.round(platforms[5].w * 0.62), y: platforms[5].y - 58, type: 'heart',   vx: 0, vy: 0, collected: false },
+        // Пляшка горілки висить прямо над стежкою 4-ї платформи
+        { x: platforms[3].x + Math.round(platforms[3].w * 0.50), y: platforms[3].y - 74, type: 'vodka',   vx: 0, vy: 0, collected: false },
+        // Алмаз міні-гри висить прямо над стежкою 7-ї платформи
+        { x: platforms[6].x + Math.round(platforms[6].w * 0.48), y: platforms[6].y - 68, type: 'diamond', vx: 0, vy: 0, collected: false }
+    ] : [
+        { x: 430,  y: groundY - 210, type: 'knife',  vx: 0, vy: 0, collected: false },
+        { x: 820,  y: groundY - 540, type: 'pistol', vx: 0, vy: 0, collected: false },
+        { x: 1180, y: groundY - 705, type: 'heart',  vx: 0, vy: 0, collected: false },
+        { x: 1860, y: groundY - 540, type: 'knife',  vx: 0, vy: 0, collected: false },
+        { x: 2540, y: groundY - 705, type: 'heart',  vx: 0, vy: 0, collected: false },
+        // Пляшка горілки (1 шт. на рівень — при взятті на 10с інвертує кнопки вліво/вправо і вгору/вниз)
+        { x: 1440, y: groundY - 380, type: 'vodka',  vx: 0, vy: 0, collected: false },
+        // 1 АЛМАЗ НА РІВЕНЬ — запускає тематичну міні-ігру рівня
+        { x: lvl.flyingCar ? 1950 : 1720, y: lvl.flyingCar ? groundY - 260 : groundY - 520, type: 'diamond', vx: 0, vy: 0, collected: false }
+    ];
 
-    const vodkaPlat = pickRandPlat();
-    items.push({
-        x: vodkaPlat ? randInt(vodkaPlat.x + 30, Math.max(vodkaPlat.x + 35, vodkaPlat.x + vodkaPlat.w - 85)) : randInt(800, LEVEL_WIDTH - 900),
-        y: vodkaPlat ? (vodkaPlat.y - 74) : (groundY - 74),
-        type: 'vodka',
-        vx: 0,
-        vy: 0,
-        collected: false
-    });
-
-    const portalPlat = pickRandPlat();
-    items.push({
-        x: portalPlat ? randInt(portalPlat.x + 40, Math.max(portalPlat.x + 45, portalPlat.x + portalPlat.w - 95)) : randInt(1100, LEVEL_WIDTH - 1000),
-        y: portalPlat ? (portalPlat.y - 84) : (lvl.flyingCar ? groundY - 260 : groundY - 90),
-        type: 'diamond',
-        vx: 0,
-        vy: 0,
-        collected: false
-    });
-
-document.getElementById('jump-label').innerText = lvl.flyingCar ? "Вгору" : "Стрибок";
+    document.getElementById('jump-label').innerText = lvl.flyingCar ? "Вгору" : "Стрибок";
     document.getElementById('history-title').innerText = lvl.historyTitle;
     document.getElementById('history-text').innerText = lvl.historyText;
     document.getElementById('history-modal').classList.remove('hidden');
@@ -1583,13 +1484,11 @@ function update() {
             player.jumpsLeft = 2;
         }
 
-        // Точний колайдер по краях платформ: як тільки ноги героя сходять за край платформи [plat.x, plat.x + plat.w], він падає вниз у проміжок між платформами
+        // Колізія з платформами 4 поверхів
         for (let plat of platforms) {
-            const footLeft = player.x + player.w * 0.32;
-            const footRight = player.x + player.w * 0.68;
             if (player.vy >= 0 &&
-                footRight >= plat.x && footLeft <= plat.x + plat.w &&
-                player.y + player.h >= plat.y && player.y + player.h - player.vy <= plat.y + 20) {
+                player.x + player.w > plat.x + 6 && player.x < plat.x + plat.w - 6 &&
+                player.y + player.h >= plat.y && player.y + player.h - player.vy <= plat.y + 16) {
                 player.y = plat.y - player.h;
                 player.vy = 0;
                 player.jumpsLeft = 2;
@@ -1682,7 +1581,7 @@ function update() {
             }
         }
 
-        if (rectIntersect(player.x, player.y, player.w, player.h, item.x - 4, item.y - 6, 64, 78)) {
+        if (rectIntersect(player.x, player.y, player.w, player.h, item.x, item.y, 56, 68)) {
             item.collected = true;
             playSfx('pickup');
             if (item.type === 'heart') {
@@ -1869,20 +1768,20 @@ function drawBackground() {
         const scrollOffset = ((cameraX * 0.22) % bgW + bgW) % bgW;
         ctx.drawImage(sprites[lvl.bgKey], -scrollOffset, 0, bgW, bgH);
         ctx.drawImage(sprites[lvl.bgKey], bgW - scrollOffset, 0, bgW, bgH);
-    } else if (lvl.sceneType === 'modern_bridge' && ((bgBridgeVideo && bgBridgeVideo.ready && bgBridgeVideo.readyState >= 2 && bgBridgeVideo.videoWidth > 0 && bgBridgeVideo.videoHeight > 0) || (sprites.bg_bridge && sprites.bg_bridge.loaded))) {
+    } else if (lvl.sceneType === 'modern_bridge' && ((bgBridgeVideo && bgBridgeVideo.ready && bgBridgeVideo.readyState >= 2) || (sprites.bg_bridge && sprites.bg_bridge.loaded))) {
         const bgW = canvas.width;
         const bgH = canvas.height;
         const scrollOffset = ((cameraX * 0.25) % bgW + bgW) % bgW;
-        const bridgeSrc = (bgBridgeVideo && bgBridgeVideo.ready && bgBridgeVideo.readyState >= 2 && bgBridgeVideo.videoWidth > 0 && bgBridgeVideo.videoHeight > 0) ? bgBridgeVideo : sprites.bg_bridge;
+        const bridgeSrc = (bgBridgeVideo && bgBridgeVideo.ready && bgBridgeVideo.readyState >= 2) ? bgBridgeVideo : sprites.bg_bridge;
         ctx.drawImage(bridgeSrc, -scrollOffset, 0, bgW, bgH);
         ctx.drawImage(bridgeSrc, bgW - scrollOffset, 0, bgW, bgH);
         ctx.fillStyle = "rgba(10, 15, 25, 0.16)";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-    } else if (lvl.sceneType === 'cossack_sich' && ((bgSichVideo && bgSichVideo.ready && bgSichVideo.readyState >= 2 && bgSichVideo.videoWidth > 0 && bgSichVideo.videoHeight > 0) || (sprites.bg_sich && sprites.bg_sich.loaded))) {
+    } else if (lvl.sceneType === 'cossack_sich' && ((bgSichVideo && bgSichVideo.ready && bgSichVideo.readyState >= 2) || (sprites.bg_sich && sprites.bg_sich.loaded))) {
         const bgW = canvas.width;
         const bgH = canvas.height;
         const scrollOffset = ((cameraX * 0.25) % bgW + bgW) % bgW;
-        if (bgSichVideo && bgSichVideo.ready && bgSichVideo.readyState >= 2 && bgSichVideo.videoWidth > 0 && bgSichVideo.videoHeight > 0) {
+        if (bgSichVideo && bgSichVideo.ready && bgSichVideo.readyState >= 2) {
             ensureBgVideosPlaying();
             ctx.drawImage(bgSichVideo, -scrollOffset, 0, bgW, bgH);
             ctx.drawImage(bgSichVideo, bgW - scrollOffset, 0, bgW, bgH);
@@ -1890,11 +1789,11 @@ function drawBackground() {
             ctx.drawImage(sprites.bg_sich, -scrollOffset, 0, bgW, bgH);
             ctx.drawImage(sprites.bg_sich, bgW - scrollOffset, 0, bgW, bgH);
         }
-    } else if ((bgVillageVideo && bgVillageVideo.ready && bgVillageVideo.readyState >= 2 && bgVillageVideo.videoWidth > 0 && bgVillageVideo.videoHeight > 0) || (sprites.bg_village && sprites.bg_village.loaded)) {
+    } else if ((bgVillageVideo && bgVillageVideo.ready && bgVillageVideo.readyState >= 2) || (sprites.bg_village && sprites.bg_village.loaded)) {
         const bgW = canvas.width;
         const bgH = canvas.height;
         const scrollOffset = ((cameraX * 0.25) % bgW + bgW) % bgW;
-        if (bgVillageVideo && bgVillageVideo.ready && bgVillageVideo.readyState >= 2 && bgVillageVideo.videoWidth > 0 && bgVillageVideo.videoHeight > 0) {
+        if (bgVillageVideo && bgVillageVideo.ready && bgVillageVideo.readyState >= 2) {
             ensureBgVideosPlaying();
             ctx.drawImage(bgVillageVideo, -scrollOffset, 0, bgW, bgH);
             ctx.drawImage(bgVillageVideo, bgW - scrollOffset, 0, bgW, bgH);
@@ -2025,7 +1924,15 @@ function drawWaistHighWheatField(ctx, startX, endX, groundY, heroH, nowSec) {
     ctx.fillStyle = "#2b190c";
     ctx.fillRect(0, groundY + 36, LEVEL_WIDTH, 120);
 
+    // Поле пшениці (по пояс герою) та хати (вищі за героя)
     const nowSec = performance.now() * 0.003;
+    const currentHeroH = (player && player.h) ? player.h : BASE_PLAYER_H;
+    drawWaistHighWheatField(ctx, 220, 1180, groundY, currentHeroH, nowSec);
+    drawWaistHighWheatField(ctx, 1650, 2650, groundY, currentHeroH, nowSec);
+
+    const lvlEra = (LEVELS[currentLevelIdx] && typeof LEVELS[currentLevelIdx].era === 'number') ? LEVELS[currentLevelIdx].era : 0;
+    drawHeroScaleHouse(ctx, 1220, groundY, currentHeroH, lvlEra);
+    drawHeroScaleHouse(ctx, 2720, groundY, currentHeroH, lvlEra);
 
     // Маки вздовж землі
     for (let sx = 40; sx < LEVEL_WIDTH - 100; sx += 180) {
@@ -2138,47 +2045,24 @@ function drawWaistHighWheatField(ctx, startX, endX, groundY, heroH, nowSec) {
             ctx.fillStyle = "#ffeb3b";
             ctx.fillText("Горілка", item.x - 2, item.y - 10);
         } else if (item.type === 'diamond') {
-            const t = performance.now() * 0.004;
-            const pulse = Math.sin(t * 1.5) * 3;
+            const pulse = Math.sin(performance.now() * 0.006) * 4;
             ctx.save();
-            ctx.translate(item.x + 28, item.y + 34);
-
-            // Зовнішнє сяйво порталу
-            const grad = ctx.createRadialGradient(0, 0, 6, 0, 0, 44 + pulse);
-            grad.addColorStop(0, "rgba(0, 229, 255, 0.95)");
-            grad.addColorStop(0.55, "rgba(124, 77, 255, 0.65)");
-            grad.addColorStop(1, "rgba(0, 229, 255, 0)");
-            ctx.fillStyle = grad;
+            ctx.translate(item.x + 24, item.y + 24 + pulse * 0.5);
+            ctx.fillStyle = "#00e5ff";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.ellipse(0, 0, 36 + pulse, 50 + pulse, 0, 0, Math.PI * 2);
+            ctx.moveTo(0, -22);
+            ctx.lineTo(20, -4);
+            ctx.lineTo(0, 22);
+            ctx.lineTo(-20, -4);
+            ctx.closePath();
             ctx.fill();
-
-            // Вихрові кільця порталу
-            for (let r = 0; r < 3; r++) {
-                ctx.save();
-                ctx.rotate(t * (r % 2 === 0 ? 1.4 : -1.8) + r);
-                ctx.strokeStyle = r === 0 ? "#ffd700" : (r === 1 ? "#00e5ff" : "#ffffff");
-                ctx.lineWidth = 3 - r * 0.5;
-                ctx.beginPath();
-                ctx.ellipse(0, 0, 22 - r * 4, 36 - r * 6, 0, 0.25, Math.PI * 1.75);
-                ctx.stroke();
-                ctx.restore();
-            }
-
-            // Ядро порталу
-            ctx.fillStyle = "#e0f7fa";
-            ctx.beginPath();
-            ctx.ellipse(0, 0, 9 + pulse * 0.4, 16 + pulse * 0.5, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Підпис над порталом
-            ctx.font = "bold 15px Oswald, Arial";
+            ctx.stroke();
+            ctx.font = "bold 14px Oswald, Arial";
             ctx.textAlign = "center";
             ctx.fillStyle = "#ffd700";
-            ctx.strokeStyle = "#1a0f07";
-            ctx.lineWidth = 3;
-            ctx.strokeText("🌀 ПОРТАЛ МІНІ-ІГОР", 0, -48);
-            ctx.fillText("🌀 ПОРТАЛ МІНІ-ІГОР", 0, -48);
+            ctx.fillText("💎 МІНІ-ГРА", 0, -28);
             ctx.restore();
         } else if (sprites[sprKey] && sprites[sprKey].loaded) {
             const itemDrawW = item.type === 'pistol' ? 66 : 54;
@@ -2433,40 +2317,15 @@ function toggleFullscreen() {
     if (!document.fullscreenElement && !document.webkitFullscreenElement) {
         const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
         if (req) {
-            const p = req.call(docEl);
-            if (p && typeof p.then === 'function') {
-                p.then(() => {
-                    resize();
-                    ensureBgVideosPlaying();
-                }).catch(() => {});
-            }
+            req.call(docEl).catch(() => {});
         }
     } else {
-        const exit = document.exitFullscreen || document.webkitExitFullscreen || docEl.mozCancelFullScreen || document.msExitFullscreen;
+        const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
         if (exit) {
-            const p = exit.call(document);
-            if (p && typeof p.then === 'function') {
-                p.then(() => {
-                    resize();
-                    ensureBgVideosPlaying();
-                }).catch(() => {});
-            }
+            exit.call(document).catch(() => {});
         }
     }
-    setTimeout(() => {
-        resize();
-        ensureBgVideosPlaying();
-    }, 120);
 }
-
-document.addEventListener('fullscreenchange', () => {
-    resize();
-    ensureBgVideosPlaying();
-});
-document.addEventListener('webkitfullscreenchange', () => {
-    resize();
-    ensureBgVideosPlaying();
-});
 
 renderLevelsGrid();
 
@@ -2676,75 +2535,89 @@ function triggerMiniAction() {
 }
 
 function drawCossackEggCatcher(ctx, W, H, st) {
-    if (typeof elektronikaBgImg === 'undefined') {
-        window.elektronikaBgImg = new Image();
-        window.elektronikaBgImg.src = 'elektronika_cossack_bg.png';
+    // Завантажуємо чистий шаблон без статичного козака + вирізаний спрайт козака з кошиком
+    if (typeof eggTemplateCleanImg === 'undefined') {
+        window.eggTemplateCleanImg = new Image();
+        window.eggTemplateCleanImg.src = 'egg_gadget_template_clean.png';
     }
-    if (typeof kozakSlotImgs === 'undefined') {
-        window.kozakSlotImgs = [
-            'kozak_slot0_up_left.png',
-            'kozak_slot1_down_left.png',
-            'kozak_slot2_up_right.png',
-            'kozak_slot3_down_right.png'
-        ].map(src => {
-            const im = new Image();
-            im.src = src;
-            return im;
-        });
+    if (typeof cossackEggHeroImg === 'undefined') {
+        window.cossackEggHeroImg = new Image();
+        window.cossackEggHeroImg.src = 'cossack_egg_hero.png';
     }
+    const tpl = window.eggTemplateCleanImg;
+    const heroImg = window.cossackEggHeroImg;
 
-    const bgImg = window.elektronikaBgImg;
-    const slotImgs = window.kozakSlotImgs;
-
-    // 1. Фон гаджета "ЕЛЕКТРОНІКА" (723x480) без зміни пропорцій
-    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-        ctx.drawImage(bgImg, 0, 0, W, H);
+    if (tpl && tpl.complete && tpl.naturalWidth > 0) {
+        ctx.drawImage(tpl, 0, 0, W, H);
     } else {
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = '#e2e0e3';
         ctx.fillRect(0, 0, W, H);
     }
 
-    // 2. Координати 4 жолобів у межах білого екрана (723x480):
-    // 0 = ↖ верх-ліво, 1 = ↙ низ-ліво, 2 = ↗ верх-право, 3 = ↘ низ-право
+    // Координати 4 жолобів у межах екрана шаблону (723 x 480):
+    // 0 = верх-ліво (↖), 1 = низ-ліво (↙), 2 = верх-право (↗), 3 = низ-право (↘)
     const chutes = [
-        { slot: 0, x1: W * 0.198, y1: H * 0.335, x2: W * 0.305, y2: H * 0.448, catchX: W * 0.308, catchY: H * 0.455 },
-        { slot: 1, x1: W * 0.198, y1: H * 0.515, x2: W * 0.305, y2: H * 0.625, catchX: W * 0.308, catchY: H * 0.630 },
-        { slot: 2, x1: W * 0.802, y1: H * 0.335, x2: W * 0.695, y2: H * 0.448, catchX: W * 0.692, catchY: H * 0.455 },
-        { slot: 3, x1: W * 0.802, y1: H * 0.515, x2: W * 0.695, y2: H * 0.625, catchX: W * 0.692, catchY: H * 0.630 }
+        { slot: 0, x1: W * 0.225, y1: H * 0.34, x2: W * 0.312, y2: H * 0.445, catchX: W * 0.325, catchY: H * 0.455 },
+        { slot: 1, x1: W * 0.225, y1: H * 0.505, x2: W * 0.312, y2: H * 0.615, catchX: W * 0.325, catchY: H * 0.625 },
+        { slot: 2, x1: W * 0.775, y1: H * 0.34, x2: W * 0.688, y2: H * 0.445, catchX: W * 0.675, catchY: H * 0.455 },
+        { slot: 3, x1: W * 0.775, y1: H * 0.505, x2: W * 0.688, y2: H * 0.615, catchX: W * 0.675, catchY: H * 0.625 }
     ];
 
-    // 3. Позиції козака для кожної з 4 кнопок:
-    // slot 0 (↖ верх-ліво): kozak up (віддзеркалений вліво)
-    // slot 1 (↙ низ-ліво):  kozak down (ловить знизу зліва)
-    // slot 2 (↗ верх-право): kozak up (ловить зверху справа)
-    // slot 3 (↘ низ-право):  kozak down (віддзеркалений вправо)
-    const slotPlacements = [
-        { x: W * 0.285, y: H * 0.395, w: W * 0.221, h: H * 0.288 },
-        { x: W * 0.285, y: H * 0.482, w: W * 0.205, h: H * 0.267 },
-        { x: W * 0.494, y: H * 0.395, w: W * 0.221, h: H * 0.288 },
-        { x: W * 0.510, y: H * 0.482, w: W * 0.205, h: H * 0.267 }
-    ];
-
+    // Плавна анімація позиції козака та кошика з руками (вліво / вправо / вгору / вниз)
+    const targetSide = st.cossackSlot >= 2 ? 1 : -1; // -1 = дивиться вліво, +1 = дивиться вправо
+    const targetLift = (st.cossackSlot === 0 || st.cossackSlot === 2) ? -1 : 0; // -1 = верхній жолоб, 0 = нижній
+    if (typeof st.animSide === 'undefined') st.animSide = targetSide;
+    if (typeof st.animLift === 'undefined') st.animLift = targetLift;
     if (typeof st.catchBounce === 'undefined') st.catchBounce = 0;
-    if (st.catchBounce > 0) st.catchBounce = Math.max(0, st.catchBounce - 0.15);
 
-    const activeSlot = Math.max(0, Math.min(3, st.cossackSlot || 0));
-    const activeImg = slotImgs[activeSlot];
-    const pos = slotPlacements[activeSlot];
-    const bounceY = -Math.sin(st.catchBounce * Math.PI) * (H * 0.018);
+    st.animSide += (targetSide - st.animSide) * 0.28;
+    st.animLift += (targetLift - st.animLift) * 0.28;
+    if (st.catchBounce > 0) st.catchBounce = Math.max(0, st.catchBounce - 0.12);
 
-    if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
-        ctx.drawImage(activeImg, pos.x, pos.y + bounceY, pos.w, pos.h);
+    const facingRight = st.animSide >= 0;
+    const isUpper = st.animLift < -0.45;
+    const liftOffsetY = st.animLift * (H * 0.145) - Math.sin(st.catchBounce * Math.PI) * 8;
+    const stepShiftX = st.animSide * (W * 0.068);
+
+    // Малюємо козака з анімованим рухом рук і кошика в потрібну сторону
+    ctx.save();
+    const centerX = W * 0.5 + stepShiftX;
+    const baseY = H * 0.768;
+    ctx.translate(centerX, baseY);
+    if (facingRight) {
+        ctx.scale(-1, 1); // Оригінальний спрайт у шаблоні дивиться вліво, віддзеркалюємо коли дивиться вправо
     }
 
-    // 4. LCD-табло рахунку у верхній частині екрана гаджета
-    ctx.save();
-    ctx.fillStyle = '#141414';
-    ctx.font = 'bold 21px monospace';
-    ctx.fillText(`🪙${String(st.coins).padStart(3, '0')}  🥚${st.eggsCaught}`, W * 0.435, H * 0.278);
+    if (heroImg && heroImg.complete && heroImg.naturalWidth > 0) {
+        const hw = W * 0.205;
+        const hh = H * 0.375;
+        // Нижня частина тіла козака (ноги в червоних шароварах та тулуб) стоїть на землі
+        ctx.drawImage(
+            heroImg,
+            0, heroImg.naturalHeight * 0.44, heroImg.naturalWidth, heroImg.naturalHeight * 0.56,
+            -hw * 0.46, -hh * 0.56, hw, hh * 0.56
+        );
+        // Верхня частина (голова з оселедцем, руки та кошик) плавно піднімається/опускається до верхнього чи нижнього жолоба
+        ctx.save();
+        ctx.translate(0, liftOffsetY * 0.65);
+        ctx.rotate(st.animLift * 0.14);
+        ctx.drawImage(
+            heroImg,
+            0, 0, heroImg.naturalWidth, heroImg.naturalHeight * 0.52,
+            -hw * 0.48, -hh * 1.02, hw, hh * 0.52
+        );
+        ctx.restore();
+    }
     ctx.restore();
 
-    // 5. Кочення яєць по жолобах
+    // LCD-табло монеток і яєць у верхньому правому куті екрана гаджета
+    ctx.save();
+    ctx.fillStyle = '#181818';
+    ctx.font = 'bold 21px monospace';
+    ctx.fillText(`🪙${String(st.coins).padStart(3, '0')}  🥚${st.eggsCaught}`, W * 0.515, H * 0.305);
+    ctx.restore();
+
+    // Спавн та рух яєць по жолобах
     st.spawnTimer++;
     const spawnInterval = Math.max(28, 54 - Math.floor(st.eggsCaught / 5));
     if (st.spawnTimer % spawnInterval === 0) {
@@ -2763,7 +2636,7 @@ function drawCossackEggCatcher(ctx, W, H, st) {
         ctx.translate(ex, ey);
         ctx.rotate(eg.t * 6 * (eg.slot < 2 ? 1 : -1));
         ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#141414';
+        ctx.strokeStyle = '#181818';
         ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.ellipse(0, 0, 7.5, 10.5, 0, 0, Math.PI * 2);
@@ -2772,19 +2645,19 @@ function drawCossackEggCatcher(ctx, W, H, st) {
         ctx.restore();
 
         if (eg.t >= 1) {
-            if (activeSlot === eg.slot) {
+            if (st.cossackSlot === eg.slot) {
                 st.eggsCaught += 1;
                 st.catchBounce = 1.0;
-                addMiniCoins(st, 1);
+                addMiniCoins(st, 1); // +1 монетка за кожне спіймане яйце
                 playSfx('pickup');
             } else {
                 st.missed += 1;
                 st.coins = Math.max(0, st.coins - 1);
                 st.score = Math.max(0, st.score - 1);
                 playSfx('enemy_hit');
-                ctx.fillStyle = '#141414';
+                ctx.fillStyle = '#181818';
                 ctx.beginPath();
-                ctx.ellipse(ch.catchX, H * 0.728, 13, 4.5, 0, 0, Math.PI * 2);
+                ctx.ellipse(ch.catchX, H * 0.745, 13, 4.5, 0, 0, Math.PI * 2);
                 ctx.fill();
             }
             st.eggs.splice(i, 1);
