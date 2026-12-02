@@ -124,6 +124,16 @@ const SPRITE_PATHS = {
     enemy_b1_4: 'enemy_b1_4.png', // Крилатий гусар
     enemy_b1_5: 'enemy_b1_5.png', // Рейтар-пікінер
     enemy_b1_6: 'enemy_b1_6.png', // Стрілець-бердишник
+    enemy_b1_6_walk_0: 'russian_shooter_walk_0.png',
+    enemy_b1_6_walk_1: 'russian_shooter_walk_1.png',
+    enemy_b1_6_walk_2: 'russian_shooter_walk_2.png',
+    enemy_b1_6_walk_3: 'russian_shooter_walk_3.png',
+    enemy_b1_6_attack_0: 'russian_shooter_attack_0.png',
+    enemy_b1_6_attack_1: 'russian_shooter_attack_1.png',
+    enemy_b1_6_attack_2: 'russian_shooter_attack_2.png',
+    enemy_b1_6_attack_3: 'russian_shooter_attack_3.png',
+    enemy_b1_6_attack_4: 'russian_shooter_attack_4.png',
+    enemy_b1_6_attack_5: 'russian_shooter_attack_5.png',
 
     // 6 ОКРЕМИХ ВОРОГІВ ДЛЯ БЛОКУ 2 (Сучасність та Війна)
     enemy_b2_1: 'enemy_b2_1.png', // Окупант-автоматник
@@ -1643,7 +1653,20 @@ function update() {
     for (let en of enemies) {
         if (en.defeated || en.hp <= 0) continue;
         en.animPhase = (en.animPhase || 0) + 0.14;
-        en.x += en.vx;
+        const distX = (player.x + player.w / 2) - (en.x + en.w / 2);
+        const distY = Math.abs((player.y + player.h / 2) - (en.y + en.h / 2));
+        const isStreltsy = (en.spriteKey === 'enemy_b1_6');
+        const isNearPlayer = isStreltsy && Math.abs(distX) <= 135 && distY <= 95;
+        if (isNearPlayer) {
+            en.facingDir = distX >= 0 ? 1 : -1;
+            en.axeSwingTimer = (en.axeSwingTimer || 0) + 1;
+            en.x += en.vx * 0.35;
+        } else {
+            en.facingDir = en.vx < 0 ? -1 : 1;
+            en.axeSwingTimer = 0;
+            en.walkAnimTimer = (en.walkAnimTimer || 0) + 1;
+            en.x += en.vx;
+        }
         if (en.x > en.startX + en.range) {
             en.x = en.startX + en.range;
             en.vx = -Math.abs(en.vx);
@@ -2082,12 +2105,32 @@ function drawWaistHighWheatField(ctx, startX, endX, groundY, heroH, nowSec) {
         if (!enemySprite || !enemySprite.loaded) {
             enemySprite = sprites[en.fallbackKey];
         }
+        const isStreltsy = (en.spriteKey === 'enemy_b1_6');
+        let usingFrameAnim = false;
+        if (isStreltsy) {
+            if ((en.axeSwingTimer || 0) > 0) {
+                const atkIdx = Math.floor(en.axeSwingTimer / 5) % 6;
+                const atkSpr = sprites[`enemy_b1_6_attack_${atkIdx}`];
+                if (atkSpr && atkSpr.loaded) {
+                    enemySprite = atkSpr;
+                    usingFrameAnim = true;
+                }
+            } else {
+                const walkIdx = Math.floor((en.walkAnimTimer || 0) / 7) % 4;
+                const walkSpr = sprites[`enemy_b1_6_walk_${walkIdx}`];
+                if (walkSpr && walkSpr.loaded) {
+                    enemySprite = walkSpr;
+                    usingFrameAnim = true;
+                }
+            }
+        }
 
         const phase = en.animPhase || 0;
-        const bobY = en.flying ? Math.sin(phase * 1.2) * 5 : Math.abs(Math.sin(phase)) * -6;
-        const tilt = en.flying ? Math.sin(phase * 0.9) * 0.12 : Math.sin(phase) * 0.06;
-        const scaleX = 1 + Math.sin(phase * 2) * 0.035;
-        const scaleY = 1 - Math.sin(phase * 2) * 0.035;
+        const bobY = usingFrameAnim ? 0 : (en.flying ? Math.sin(phase * 1.2) * 5 : Math.abs(Math.sin(phase)) * -6);
+        const tilt = usingFrameAnim ? 0 : (en.flying ? Math.sin(phase * 0.9) * 0.12 : Math.sin(phase) * 0.06);
+        const scaleX = usingFrameAnim ? 1 : (1 + Math.sin(phase * 2) * 0.035);
+        const scaleY = usingFrameAnim ? 1 : (1 - Math.sin(phase * 2) * 0.035);
+        const dirSign = (typeof en.facingDir === 'number') ? en.facingDir : (en.vx < 0 ? -1 : 1);
 
         if (enemySprite && enemySprite.loaded) {
             ctx.save();
@@ -2095,8 +2138,10 @@ function drawWaistHighWheatField(ctx, startX, endX, groundY, heroH, nowSec) {
             const cy = en.y + en.h + bobY;
             ctx.translate(cx, cy);
             ctx.rotate(tilt);
-            ctx.scale((en.vx < 0 ? -1 : 1) * scaleX, scaleY);
-            ctx.drawImage(enemySprite, -en.w / 2, -en.h, en.w, en.h);
+            ctx.scale(dirSign * scaleX, scaleY);
+            const drawW = usingFrameAnim ? Math.round(en.w * 1.25) : en.w;
+            const drawH = usingFrameAnim ? Math.round(en.h * 1.08) : en.h;
+            ctx.drawImage(enemySprite, -drawW / 2, -drawH, drawW, drawH);
             ctx.restore();
         } else {
             ctx.fillStyle = en.era === 1 ? "#3e4e2c" : (en.era === 2 ? "#263238" : "#8b0000");
