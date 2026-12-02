@@ -2580,9 +2580,9 @@ function triggerMiniAction() {
 }
 
 function drawCossackEggCatcher(ctx, W, H, st) {
-    if (typeof elektronikaBgImg === 'undefined') {
-        window.elektronikaBgImg = new Image();
-        window.elektronikaBgImg.src = 'egg_gadget_template_clean.png';
+    if (typeof elektronikaGadgetImg === 'undefined') {
+        window.elektronikaGadgetImg = new Image();
+        window.elektronikaGadgetImg.src = 'gadget_cossack_egg.png';
     }
     if (typeof kozakSlotImgs === 'undefined') {
         window.kozakSlotImgs = [
@@ -2597,36 +2597,32 @@ function drawCossackEggCatcher(ctx, W, H, st) {
         });
     }
 
-    const bgImg = window.elektronikaBgImg;
+    const bgImg = window.elektronikaGadgetImg;
     const slotImgs = window.kozakSlotImgs;
 
-    // 1. Малюємо чистий фон гаджета у точних пропорціях без зміни співвідношення сторін
+    // 1. Малюємо спрайт гаджета у точних пропорціях на весь екран міні-гри
     if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
         ctx.drawImage(bgImg, 0, 0, W, H);
     } else {
-        ctx.fillStyle = '#e2e0e3';
+        ctx.fillStyle = '#ececec';
         ctx.fillRect(0, 0, W, H);
     }
 
-    // 2. 4 жолоби у межах екрана гаджета:
-    // 0 = ↖ верх-ліво, 1 = ↙ низ-ліво, 2 = ↗ верх-право, 3 = ↘ низ-право
+    // 2. 4 жолоби всередині екрана гаджета:
+    // slot 0 = верх-ліво (↖), slot 1 = низ-ліво (↙), slot 2 = верх-право (↗), slot 3 = низ-право (↘)
     const chutes = [
-        { slot: 0, x1: W * 0.225, y1: H * 0.34,  x2: W * 0.312, y2: H * 0.445, catchX: W * 0.325, catchY: H * 0.455 },
-        { slot: 1, x1: W * 0.225, y1: H * 0.505, x2: W * 0.312, y2: H * 0.615, catchX: W * 0.325, catchY: H * 0.625 },
-        { slot: 2, x1: W * 0.775, y1: H * 0.34,  x2: W * 0.688, y2: H * 0.445, catchX: W * 0.675, catchY: H * 0.455 },
-        { slot: 3, x1: W * 0.775, y1: H * 0.505, x2: W * 0.688, y2: H * 0.615, catchX: W * 0.675, catchY: H * 0.625 }
+        { slot: 0, x1: W * 0.285, y1: H * 0.37, x2: W * 0.372, y2: H * 0.51, catchX: W * 0.382, catchY: H * 0.52 },
+        { slot: 1, x1: W * 0.285, y1: H * 0.56, x2: W * 0.372, y2: H * 0.70, catchX: W * 0.382, catchY: H * 0.71 },
+        { slot: 2, x1: W * 0.755, y1: H * 0.37, x2: W * 0.668, y2: H * 0.51, catchX: W * 0.658, catchY: H * 0.52 },
+        { slot: 3, x1: W * 0.755, y1: H * 0.56, x2: W * 0.668, y2: H * 0.70, catchX: W * 0.658, catchY: H * 0.71 }
     ];
 
-    // 3. Цільний спрайт козака без розрізання тулуба:
-    // slot 0 (↖ верх-ліво): віддзеркалений спрайт верхнього ловіння
-    // slot 1 (↙ низ-ліво):  цілий спрайт нижнього ловіння
-    // slot 2 (↗ верх-право): цілий спрайт верхнього ловіння
-    // slot 3 (↘ низ-право):  віддзеркалений спрайт нижнього ловіння
+    // 3. Цільний спрайт козака без розрізання тіла у кожній з 4 позицій ловіння
     const slotPlacements = [
-        { x: W * 0.295, y: H * 0.445, w: W * 0.195, h: H * 0.255 },
-        { x: W * 0.300, y: H * 0.495, w: W * 0.180, h: H * 0.235 },
-        { x: W * 0.510, y: H * 0.445, w: W * 0.195, h: H * 0.255 },
-        { x: W * 0.520, y: H * 0.495, w: W * 0.180, h: H * 0.235 }
+        { x: W * 0.355, y: H * 0.455, w: W * 0.145, h: H * 0.285 },
+        { x: W * 0.360, y: H * 0.545, w: W * 0.135, h: H * 0.255 },
+        { x: W * 0.500, y: H * 0.455, w: W * 0.145, h: H * 0.285 },
+        { x: W * 0.505, y: H * 0.545, w: W * 0.135, h: H * 0.255 }
     ];
 
     if (typeof st.catchBounce === 'undefined') st.catchBounce = 0;
@@ -2635,7 +2631,7 @@ function drawCossackEggCatcher(ctx, W, H, st) {
     const activeSlot = Math.max(0, Math.min(3, st.cossackSlot || 0));
     const activeImg = slotImgs[activeSlot];
     const pos = slotPlacements[activeSlot];
-    const bounceY = -Math.sin(st.catchBounce * Math.PI) * (H * 0.015);
+    const bounceY = -Math.sin(st.catchBounce * Math.PI) * (H * 0.016);
 
     if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
         ctx.drawImage(activeImg, pos.x, pos.y + bounceY, pos.w, pos.h);
@@ -2644,11 +2640,11 @@ function drawCossackEggCatcher(ctx, W, H, st) {
     // 4. Табло рахунку на екрані гаджета
     ctx.save();
     ctx.fillStyle = '#141414';
-    ctx.font = 'bold 20px monospace';
-    ctx.fillText(`🪙${String(st.coins).padStart(3, '0')}  🥚${st.eggsCaught}`, W * 0.425, H * 0.285);
+    ctx.font = `bold ${Math.max(16, Math.round(H * 0.042))}px monospace`;
+    ctx.fillText(`🪙${String(st.coins).padStart(3, '0')}  🥚${st.eggsCaught}`, W * 0.415, H * 0.22);
     ctx.restore();
 
-    // 5. Кочення яєць по жолобах
+    // 5. Рух яєць по жолобах
     st.spawnTimer++;
     const spawnInterval = Math.max(28, 54 - Math.floor(st.eggsCaught / 5));
     if (st.spawnTimer % spawnInterval === 0) {
@@ -2661,16 +2657,16 @@ function drawCossackEggCatcher(ctx, W, H, st) {
         const ch = chutes[eg.slot];
         eg.t += eg.speed;
         const ex = ch.x1 + (ch.x2 - ch.x1) * Math.min(1, eg.t);
-        const ey = ch.y1 + (ch.y2 - ch.y1) * Math.min(1, eg.t) - 6;
+        const ey = ch.y1 + (ch.y2 - ch.y1) * Math.min(1, eg.t) - H * 0.015;
 
         ctx.save();
         ctx.translate(ex, ey);
         ctx.rotate(eg.t * 6 * (eg.slot < 2 ? 1 : -1));
         ctx.fillStyle = '#ffffff';
         ctx.strokeStyle = '#141414';
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.ellipse(0, 0, 7.5, 10.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, W * 0.011, H * 0.024, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.restore();
@@ -2688,7 +2684,7 @@ function drawCossackEggCatcher(ctx, W, H, st) {
                 playSfx('enemy_hit');
                 ctx.fillStyle = '#141414';
                 ctx.beginPath();
-                ctx.ellipse(ch.catchX, H * 0.728, 13, 4.5, 0, 0, Math.PI * 2);
+                ctx.ellipse(ch.catchX, H * 0.815, W * 0.022, H * 0.011, 0, 0, Math.PI * 2);
                 ctx.fill();
             }
             st.eggs.splice(i, 1);
@@ -3156,11 +3152,13 @@ function finishMiniGame(claimReward) {
             if (prop === 'action') {
                 triggerMiniAction();
             } else {
+                btn.classList.add('is-pressed');
                 handleMiniDirPress(prop);
             }
         });
         const release = (e) => {
             if (e) e.preventDefault();
+            btn.classList.remove('is-pressed');
             mgInput[prop] = false;
         };
         btn.addEventListener('pointerup', release);

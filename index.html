@@ -103,28 +103,22 @@
         </div>
     </div>
 
-    <div id="minigame-modal" class="overlay hidden">
-        <div class="parchment modal-parchment minigame-parchment">
-            <div class="minigame-top">
+    <div id="minigame-modal" class="overlay minigame-fullscreen-overlay hidden">
+        <div class="minigame-fullscreen-shell">
+            <div class="minigame-top-bar">
                 <h2 id="minigame-title">💎 Міні-гра</h2>
+                <p id="minigame-hint" class="minigame-hint"></p>
                 <div id="minigame-hud-stats" class="minigame-stats">Очки: 0 | Час: 20с</div>
             </div>
-            <p id="minigame-hint" class="minigame-hint"></p>
-            <div class="gadget-stage">
-                <div class="gadget-side-pad gadget-left-pad">
-                    <button id="mg-btn-left" class="gadget-btn gadget-red-btn" type="button" title="Верх-ліво / Вліво">↖</button>
-                    <button id="mg-btn-down" class="gadget-btn gadget-red-btn" type="button" title="Низ-ліво / Вниз">↙</button>
-                </div>
-                <canvas id="minigameCanvas" width="723" height="480"></canvas>
-                <div class="gadget-side-pad gadget-right-pad">
-                    <button id="mg-btn-up" class="gadget-btn gadget-red-btn" type="button" title="Верх-право / Вгору">↗</button>
-                    <button id="mg-btn-right" class="gadget-btn gadget-red-btn" type="button" title="Низ-право / Вправо">↘</button>
-                </div>
+            <div id="gadget-fullscreen-stage" class="gadget-fullscreen-stage">
+                <canvas id="minigameCanvas" width="1182" height="532"></canvas>
+                <button id="mg-btn-left" class="gadget-hotspot-btn mg-hot-slot0" type="button" aria-label="Верх-ліво" title="Верх-ліво (↖)"></button>
+                <button id="mg-btn-down" class="gadget-hotspot-btn mg-hot-slot1" type="button" aria-label="Низ-ліво" title="Низ-ліво (↙)"></button>
+                <button id="mg-btn-up" class="gadget-hotspot-btn mg-hot-slot2" type="button" aria-label="Верх-право" title="Верх-право (↗)"></button>
+                <button id="mg-btn-right" class="gadget-hotspot-btn mg-hot-slot3" type="button" aria-label="Низ-право" title="Низ-право (↘)"></button>
             </div>
-            <div class="minigame-controls-row">
+            <div class="minigame-bottom-bar">
                 <button id="mg-btn-action" type="button" class="mg-act-btn">⚡ Дія / Постріл</button>
-            </div>
-            <div class="modal-actions">
                 <button id="minigame-claim-btn" type="button" onclick="finishMiniGame(true)">Забрати нагороду 💎</button>
                 <button type="button" onclick="finishMiniGame(false)">Вийти до рівня</button>
             </div>
