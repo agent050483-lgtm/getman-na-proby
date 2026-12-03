@@ -906,7 +906,7 @@ let items = [];
 let projectiles = [];
 let particles = [];
 
-const keys = { left: false, right: false, up: false, down: false };
+const keys = { left: false, right: false, up: false, down: false, boost: false, jumpHeld: false };
 
 function setPlayerScale(newScale) {
     const clamped = Math.min(MAX_SCALE, Math.max(1.0, newScale));
@@ -1179,32 +1179,34 @@ function initLevel(levelIdx) {
     const lvl = LEVELS[levelIdx];
     const groundY = getGroundY();
 
+    const isLeftFlight = !!lvl.flyingCar;
     player = {
         name: "ГЕРОЙ",
-        x: 110,
-        y: lvl.flyingCar ? groundY - 220 : groundY - BASE_PLAYER_H,
+        x: isLeftFlight ? LEVEL_WIDTH - 240 : 110,
+        y: isLeftFlight ? groundY - 240 : groundY - BASE_PLAYER_H,
         w: BASE_PLAYER_W,
         h: BASE_PLAYER_H,
         scale: 1.0,
         kills: 0,
         vx: 0,
         vy: 0,
-        speed: lvl.flyingCar ? 6.6 : 5.8,
+        speed: isLeftFlight ? 7.2 : 5.8,
         jumpForce: -16.2,
         jumpsLeft: 2,
-        facing: 1,
+        facing: isLeftFlight ? -1 : 1,
         hp: 4,
         maxHp: 5,
         coins: (typeof player === 'object' && player && typeof player.coins === 'number') ? player.coins : 0,
         knives: 4,
-        pistolAmmo: lvl.flyingCar ? 6 : 3,
+        pistolAmmo: isLeftFlight ? 8 : 3,
         attackTimer: 0,
         attackDuration: 42,
         walkAnimTimer: 0,
         invulnTimer: 0,
         drunkTimer: 0,
         onClimbable: false,
-        flyingCar: lvl.flyingCar
+        flyingCar: isLeftFlight,
+        boostTimer: 0
     };
 
     cameraX = 0;
@@ -1281,6 +1283,8 @@ function initLevel(levelIdx) {
         { x: lvl.flyingCar ? 1950 : 1720, y: lvl.flyingCar ? groundY - 260 : groundY - 520, type: 'diamond', vx: 0, vy: 0, collected: false }
     ];
 
+    const boostBtn = document.getElementById('btn-boost');
+    if (boostBtn) boostBtn.classList.toggle('hidden', !lvl.flyingCar);
     document.getElementById('jump-label').innerText = lvl.flyingCar ? "Вгору" : "Стрибок";
     document.getElementById('history-title').innerText = lvl.historyTitle;
     document.getElementById('history-text').innerText = lvl.historyText;
@@ -1480,23 +1484,40 @@ function update() {
     const effUp    = isDrunk ? keys.down  : keys.up;
     const effDown  = isDrunk ? keys.up    : keys.down;
 
-    if (effLeft) { player.vx = -player.speed; player.facing = -1; }
-    else if (effRight) { player.vx = player.speed; player.facing = 1; }
-    else { player.vx = 0; }
-
-    player.x += player.vx;
-    if (player.x < 0) player.x = 0;
-    if (player.x > LEVEL_WIDTH - player.w) player.x = LEVEL_WIDTH - player.w;
-
     if (player.flyingCar) {
-        if (effUp) player.vy = -5.6;
-        else if (effDown) player.vy = 5.6;
-        else player.vy *= 0.86;
+        const boosting = keys.boost || player.boostTimer > 0;
+        if (player.boostTimer > 0) player.boostTimer--;
+
+        const baseCruise = boosting ? -12.6 : -6.6;
+        const manualShift = effLeft ? -3.2 : (effRight ? 3.2 : 0);
+        player.vx = baseCruise + manualShift;
+        player.facing = -1;
+
+        player.x += player.vx;
+        if (player.x < 0) player.x = 0;
+        if (player.x > LEVEL_WIDTH - player.w) player.x = LEVEL_WIDTH - player.w;
+
+        const liftHeld = effUp || keys.jumpHeld;
+        const vertSpeed = boosting ? 7.6 : 5.8;
+        if (liftHeld) player.vy = -vertSpeed;
+        else if (effDown) player.vy = vertSpeed;
+        else player.vy *= 0.85;
 
         player.y += player.vy;
-        if (player.y < 60) { player.y = 60; player.vy = 0; }
+        if (player.y < 54) { player.y = 54; player.vy = 0; }
         if (player.y + player.h > groundY - 12) { player.y = groundY - 12 - player.h; player.vy = 0; }
+
+        if (boosting && Math.random() < 0.75) {
+            spawnParticles(player.x + player.w * 1.35, player.y + player.h * 0.55, "#00e5ff", 2);
+        }
     } else {
+        if (effLeft) { player.vx = -player.speed; player.facing = -1; }
+        else if (effRight) { player.vx = player.speed; player.facing = 1; }
+        else { player.vx = 0; }
+
+        player.x += player.vx;
+        if (player.x < 0) player.x = 0;
+        if (player.x > LEVEL_WIDTH - player.w) player.x = LEVEL_WIDTH - player.w;
         // Перевірка драбин і канатів
         let touchingClimbable = false;
         for (let lad of ladders) {
@@ -1762,13 +1783,15 @@ function update() {
     const maxCamX = Math.max(0, LEVEL_WIDTH - viewW);
     const maxCamY = Math.max(0, (groundY + 52) - viewH);
 
-    const targetCamX = Math.max(0, Math.min(maxCamX, player.x + player.w / 2 - viewW * 0.35));
+    const camAnchor = player.flyingCar ? 0.68 : 0.35;
+    const targetCamX = Math.max(0, Math.min(maxCamX, player.x + player.w / 2 - viewW * camAnchor));
     const targetCamY = Math.max(0, Math.min(maxCamY, player.y + player.h / 2 - viewH * 0.58));
 
-    cameraX += (targetCamX - cameraX) * 0.16;
+    cameraX += (targetCamX - cameraX) * 0.18;
     cameraY += (targetCamY - cameraY) * 0.16;
 
-    if (player.x >= LEVEL_FINISH_X) {
+    const reachedFinish = player.flyingCar ? (player.x <= 220) : (player.x >= LEVEL_FINISH_X);
+    if (reachedFinish) {
         endLevel(true);
     }
 }
@@ -2196,49 +2219,44 @@ function drawWaistHighWheatField(ctx, startX, endX, groundY, heroH, nowSec) {
     if (player.invulnTimer % 10 > 5) ctx.globalAlpha = 0.5;
 
     if (player.flyingCar) {
-        const hoverY = Math.sin(nowSec * 3.2) * 5;
-        const tiltAngle = Math.sin(nowSec * 2.4) * 0.035;
-        const carW = Math.round(player.w * 2.35);
-        const carH = Math.round(player.h * 1.12);
+        const boosting = keys.boost || player.boostTimer > 0;
+        const hoverY = Math.sin(nowSec * 3.4) * 5;
+        const tiltAngle = (-player.vy * 0.025) + (boosting ? 0.06 : 0);
+        const carW = Math.round(player.w * 3.4);
+        const carH = Math.round(player.h * 1.75);
         const carCx = player.x + player.w / 2;
-        const carCy = player.y + player.h * 0.58 + hoverY;
+        const carCy = player.y + player.h * 0.55 + hoverY;
 
         ctx.save();
         ctx.translate(carCx, carCy);
         ctx.rotate(tiltAngle);
         if (player.facing === -1) ctx.scale(-1, 1);
 
-        // Полум'я з турбін знизу
-        const flameFlicker = 0.8 + Math.sin(nowSec * 18) * 0.25;
-        const turbineOffsets = [-carW * 0.24, carW * 0.16];
-        for (let tx of turbineOffsets) {
-            ctx.fillStyle = "rgba(0, 229, 255, 0.85)";
-            ctx.beginPath();
-            ctx.moveTo(tx - 10, carH * 0.34);
-            ctx.lineTo(tx + 10, carH * 0.34);
-            ctx.lineTo(tx, carH * 0.34 + 24 * flameFlicker);
-            ctx.closePath();
-            ctx.fill();
+        const glow = ctx.createRadialGradient(0, 0, 12, 0, 0, carW * 0.62);
+        glow.addColorStop(0, boosting ? "rgba(0, 229, 255, 0.52)" : "rgba(56, 189, 248, 0.32)");
+        glow.addColorStop(1, "rgba(0, 229, 255, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, carW * 0.62, 0, Math.PI * 2);
+        ctx.fill();
 
-            ctx.fillStyle = "rgba(255, 193, 7, 0.9)";
-            ctx.beginPath();
-            ctx.arc(tx, carH * 0.34 + 5, 6 * flameFlicker, 0, Math.PI * 2);
-            ctx.fill();
-        }
+        const jetLen = (boosting ? 68 : 30) + Math.sin(nowSec * 24) * 10;
+        ctx.fillStyle = boosting ? "rgba(0, 229, 255, 0.95)" : "rgba(255, 193, 7, 0.9)";
+        ctx.beginPath();
+        ctx.moveTo(-carW * 0.42, -10);
+        ctx.lineTo(-carW * 0.42 - jetLen, 0);
+        ctx.lineTo(-carW * 0.42, 10);
+        ctx.closePath();
+        ctx.fill();
 
-        // Корпус літаючої машини
-        if (sprites.flying_car && sprites.flying_car.loaded) {
+        if (sprites.flying_car && sprites.flying_car.complete && sprites.flying_car.naturalWidth > 0) {
             ctx.drawImage(sprites.flying_car, -carW / 2, -carH / 2, carW, carH);
         } else {
             ctx.fillStyle = "#1565c0";
-            ctx.fillRect(-carW / 2, -carH / 3, carW, carH * 0.6);
+            ctx.fillRect(-carW * 0.45, -carH * 0.24, carW * 0.9, carH * 0.48);
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillRect(-carW * 0.15, -carH * 0.36, carW * 0.4, carH * 0.2);
         }
-
-        // Легкий рух крил та коліс-турбін
-        const wingShift = Math.sin(nowSec * 5.0) * 2.5;
-        ctx.fillStyle = "rgba(180, 220, 255, 0.22)";
-        ctx.fillRect(-carW * 0.36, -4 + wingShift, carW * 0.22, 6);
-        ctx.fillRect(carW * 0.12, 2 - wingShift, carW * 0.24, 6);
 
         ctx.restore();
     } else {
@@ -2311,16 +2329,17 @@ function drawWaistHighWheatField(ctx, startX, endX, groundY, heroH, nowSec) {
         ctx.fillRect(pt.x, pt.y, 4, 4);
     }
 
-    // Прапор фінішу рівня
+    // Прапор фінішу рівня (в 3-й епосі польоту вліво — біля 220px)
+    const finishDrawX = (player && player.flyingCar) ? 220 : LEVEL_FINISH_X;
     if (sprites.flag && sprites.flag.loaded) {
-        ctx.drawImage(sprites.flag, LEVEL_FINISH_X, groundY - 140, 74, 140);
+        ctx.drawImage(sprites.flag, finishDrawX, groundY - 140, 74, 140);
     } else {
         ctx.fillStyle = "#5c3317";
-        ctx.fillRect(LEVEL_FINISH_X, groundY - 140, 8, 140);
+        ctx.fillRect(finishDrawX, groundY - 140, 8, 140);
         ctx.fillStyle = "#0057b7";
-        ctx.fillRect(LEVEL_FINISH_X + 8, groundY - 140, 60, 20);
+        ctx.fillRect(finishDrawX + 8, groundY - 140, 60, 20);
         ctx.fillStyle = "#ffd700";
-        ctx.fillRect(LEVEL_FINISH_X + 8, groundY - 120, 60, 20);
+        ctx.fillRect(finishDrawX + 8, groundY - 120, 60, 20);
     }
 
     // ПАРАЛАКС-ТРАВА ПУЧКАМИ НА ПЕРЕДНЬОМУ ПЛАНІ (трохи вище стопи козака)
@@ -2361,8 +2380,19 @@ bindTouch('btn-right', 'right');
 bindTouch('btn-up', 'up');
 bindTouch('btn-down', 'down');
 
-document.getElementById('btn-jump').addEventListener('touchstart', (e) => { e.preventDefault(); jumpOrLift(); });
-document.getElementById('btn-jump').addEventListener('mousedown', jumpOrLift);
+const btnBoostEl = document.getElementById('btn-boost');
+if (btnBoostEl) {
+    btnBoostEl.addEventListener('touchstart', (e) => { e.preventDefault(); keys.boost = true; });
+    btnBoostEl.addEventListener('touchend', (e) => { e.preventDefault(); keys.boost = false; });
+    btnBoostEl.addEventListener('mousedown', () => { keys.boost = true; });
+}
+const btnJumpEl = document.getElementById('btn-jump');
+if (btnJumpEl) {
+    btnJumpEl.addEventListener('touchstart', (e) => { e.preventDefault(); keys.jumpHeld = true; jumpOrLift(); });
+    btnJumpEl.addEventListener('touchend', (e) => { e.preventDefault(); keys.jumpHeld = false; });
+    btnJumpEl.addEventListener('mousedown', () => { keys.jumpHeld = true; jumpOrLift(); });
+}
+window.addEventListener('mouseup', () => { keys.boost = false; keys.jumpHeld = false; });
 
 document.getElementById('btn-saber').addEventListener('touchstart', (e) => { e.preventDefault(); attackMelee(); });
 document.getElementById('btn-saber').addEventListener('mousedown', attackMelee);
@@ -2382,6 +2412,7 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyJ' || e.code === 'KeyZ') attackMelee();
     if (e.code === 'KeyK' || e.code === 'KeyX') throwKnife();
     if (e.code === 'KeyL' || e.code === 'KeyC') shootPistol();
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyB') keys.boost = true;
 });
 
 window.addEventListener('keyup', (e) => {
@@ -2389,6 +2420,7 @@ window.addEventListener('keyup', (e) => {
     if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
     if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyB') keys.boost = false;
 });
 
 function enterFullscreen() {
