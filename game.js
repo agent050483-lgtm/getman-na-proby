@@ -2271,7 +2271,10 @@ function drawWaistHighWheatField(ctx, startX, endX, groundY, heroH, nowSec) {
         } else if (Math.abs(player.vx) > 0.35 && !player.onClimbable) {
             const walkIdx = Math.floor(player.walkAnimTimer / 6) % 6;
             const eraWlkSpr = sprites[`hero_era${heroEraIdx}_walk_${walkIdx}`];
-            const wlkSpr = (eraWlkSpr && eraWlkSpr.loaded) ? eraWlkSpr : (!hasCustomEraSprite ? sprites[`hero_walk_${walkIdx}`] : null);
+            const eraSheetSpr = (heroEraIdx === 1) ? sprites[`hero_era1_attack_${walkIdx}`] : null;
+            const wlkSpr = (eraWlkSpr && eraWlkSpr.loaded)
+                ? eraWlkSpr
+                : ((eraSheetSpr && eraSheetSpr.loaded) ? eraSheetSpr : (!hasCustomEraSprite ? sprites[`hero_walk_${walkIdx}`] : null));
             if (wlkSpr && wlkSpr.loaded) {
                 activeSprite = wlkSpr;
             }
