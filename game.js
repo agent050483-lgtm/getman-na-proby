@@ -978,20 +978,20 @@ function buildLevelPlatforms(lvl, groundY) {
         }));
     }
 
-    const ERA1_PLAT_BOOST = 1.16;
-
-    // Рівень 1 (1-ша епоха): трохи більші платформи з дистанціями на 1 та 2 стрибки
+    // На 1-му рівні залишаємо ТІЛЬКИ нижній ярус платформ зі стежкою (без верхніх поверхів)
     if (lvl.era === 0 && currentLevelIdx === 0) {
         const lvl1Layout = [
-            { specIdx: 4, x: 240,  pathY: groundY - 142, w: 345 },
-            { specIdx: 0, x: 845,  pathY: groundY - 150, w: 485 },
-            { specIdx: 5, x: 1665, pathY: groundY - 142, w: 370 },
-            { specIdx: 1, x: 2305, pathY: groundY - 152, w: 495 },
-            { specIdx: 6, x: 3155, pathY: groundY - 142, w: 360 }
+            { specIdx: 4, x: 250,  pathY: groundY - 142, w: 300 },
+            { specIdx: 0, x: 750,  pathY: groundY - 150, w: 420 },
+            { specIdx: 5, x: 1380, pathY: groundY - 142, w: 320 },
+            { specIdx: 1, x: 1890, pathY: groundY - 152, w: 430 },
+            { specIdx: 6, x: 2520, pathY: groundY - 142, w: 310 },
+            { specIdx: 2, x: 3000, pathY: groundY - 150, w: 430 },
+            { specIdx: 7, x: 3560, pathY: groundY - 140, w: 290 }
         ];
         return lvl1Layout.map(item => {
             const sp = COSSACK_PLAT_CATALOG[item.specIdx];
-            const scaledW = Math.round(item.w * PLATFORM_SCALE * ERA1_PLAT_BOOST);
+            const scaledW = Math.round(item.w * PLATFORM_SCALE);
             const drawH = Math.round(scaledW * (sp.natH / sp.natW));
             const walkOffset = Math.round(drawH * sp.walkRatio);
             return {
@@ -1006,35 +1006,38 @@ function buildLevelPlatforms(lvl, groundY) {
         });
     }
 
-    // Рівні 2–4 (1-ша епоха): збільшені платформи з кроком відстані на 1 стрибок та на 2 стрибки
+    // Нова перебудова платформ 1-ї епохи (високі яруси, куди не дострибнути подвійним стрибком — потрібен канат або драбина)
     const layout = [
-        // Нижній ярус платформ (groundY - 155)
-        { specIdx: 4, x: 260,  pathY: groundY - 155, w: 330 },
-        { specIdx: 0, x: 855,  pathY: groundY - 155, w: 420 },
-        { specIdx: 5, x: 1685, pathY: groundY - 155, w: 350 },
-        { specIdx: 1, x: 2350, pathY: groundY - 155, w: 420 },
-        { specIdx: 2, x: 3165, pathY: groundY - 155, w: 415 },
+        // 1-й поверх вгору (стежка на groundY - 155)
+        { specIdx: 4, x: 300,  pathY: groundY - 155, w: 280 },
+        { specIdx: 0, x: 820,  pathY: groundY - 155, w: 360 },
+        { specIdx: 5, x: 1490, pathY: groundY - 155, w: 300 },
+        { specIdx: 1, x: 2120, pathY: groundY - 155, w: 360 },
+        { specIdx: 2, x: 2760, pathY: groundY - 155, w: 360 },
+        { specIdx: 3, x: 3360, pathY: groundY - 155, w: 330 },
 
-        // Другий ярус (groundY - 395)
-        { specIdx: 6, x: 460,  pathY: groundY - 395, w: 360 },
-        { specIdx: 1, x: 1265, pathY: groundY - 395, w: 420 },
-        { specIdx: 7, x: 2095, pathY: groundY - 395, w: 350 },
-        { specIdx: 3, x: 2775, pathY: groundY - 395, w: 405 },
+        // 2-й поверх вгору (високий ярус на groundY - 395 — не дострибнути подвійним стрибком, лише по драбині/канату)
+        { specIdx: 6, x: 480,  pathY: groundY - 395, w: 310 },
+        { specIdx: 1, x: 1240, pathY: groundY - 395, w: 360 },
+        { specIdx: 7, x: 1950, pathY: groundY - 395, w: 300 },
+        { specIdx: 3, x: 2590, pathY: groundY - 395, w: 340 },
+        { specIdx: 0, x: 3200, pathY: groundY - 395, w: 350 },
 
-        // Третій ярус (groundY - 565)
-        { specIdx: 2, x: 680,  pathY: groundY - 565, w: 405 },
-        { specIdx: 0, x: 1665, pathY: groundY - 565, w: 440 },
-        { specIdx: 5, x: 2525, pathY: groundY - 565, w: 385 },
+        // 3-й поверх вгору (стежка на groundY - 565)
+        { specIdx: 2, x: 700,  pathY: groundY - 565, w: 350 },
+        { specIdx: 0, x: 1740, pathY: groundY - 565, w: 380 },
+        { specIdx: 5, x: 2400, pathY: groundY - 565, w: 330 },
+        { specIdx: 2, x: 3020, pathY: groundY - 565, w: 360 },
 
-        // Верхній ярус (groundY - 820)
-        { specIdx: 3, x: 980,  pathY: groundY - 820, w: 440 },
-        { specIdx: 0, x: 2210, pathY: groundY - 820, w: 505 },
-        { specIdx: 1, x: 3040, pathY: groundY - 820, w: 460 }
+        // 4-й поверх вгору (висока цитадель на groundY - 820 — лише по канату або драбині)
+        { specIdx: 3, x: 1020, pathY: groundY - 820, w: 380 },
+        { specIdx: 0, x: 2240, pathY: groundY - 820, w: 440 },
+        { specIdx: 1, x: 2900, pathY: groundY - 820, w: 400 }
     ];
 
     return layout.map(item => {
         const sp = COSSACK_PLAT_CATALOG[item.specIdx];
-        const scaledW = Math.round(item.w * PLATFORM_SCALE * ERA1_PLAT_BOOST);
+        const scaledW = Math.round(item.w * PLATFORM_SCALE);
         const drawH = Math.round(scaledW * (sp.natH / sp.natW));
         const walkOffset = Math.round(drawH * sp.walkRatio);
         const drawTop = item.pathY - walkOffset;
@@ -1491,12 +1494,11 @@ function update() {
             player.jumpsLeft = 2;
         }
 
-        // Колізія з платформами (зменшений колайдер зліва і справа, щоб герой не висів у повітрі)
+        // Колізія з платформами 4 поверхів
         for (let plat of platforms) {
-            const edgeInset = Math.round(plat.w * 0.15);
             if (player.vy >= 0 &&
-                player.x + player.w > plat.x + edgeInset && player.x < plat.x + plat.w - edgeInset &&
-                player.y + player.h >= plat.y && player.y + player.h - player.vy <= plat.y + 18) {
+                player.x + player.w > plat.x + 6 && player.x < plat.x + plat.w - 6 &&
+                player.y + player.h >= plat.y && player.y + player.h - player.vy <= plat.y + 16) {
                 player.y = plat.y - player.h;
                 player.vy = 0;
                 player.jumpsLeft = 2;
@@ -1780,48 +1782,49 @@ function drawPoppy(ctx, x, y, sway) {
     ctx.restore();
 }
 
-function drawSeamlessBg(src, scrollDist, bgW, bgH) {
-    const scrollOffset = ((scrollDist % bgW) + bgW) % bgW;
-    const tileIndex = Math.floor(scrollDist / bgW);
-    for (let k = 0; k < 2; k++) {
-        const drawX = k * bgW - scrollOffset;
-        const mirrored = ((tileIndex + k) % 2) !== 0;
-        ctx.save();
-        if (mirrored) {
-            ctx.translate(drawX + bgW, 0);
-            ctx.scale(-1, 1);
-            ctx.drawImage(src, 0, 0, bgW, bgH);
-        } else {
-            ctx.drawImage(src, drawX, 0, bgW, bgH);
-        }
-        ctx.restore();
-    }
-}
-
 function drawBackground() {
     const lvl = LEVELS[currentLevelIdx];
     const groundY = getGroundY();
 
+    // На 4-му рівні 2-го блоку (Кримський міст) показуємо завантажений фон Кримського мосту!
     if (lvl.bgKey && sprites[lvl.bgKey] && sprites[lvl.bgKey].loaded) {
-        drawSeamlessBg(sprites[lvl.bgKey], cameraX * 0.22, canvas.width, canvas.height);
+        const bgW = canvas.width;
+        const bgH = canvas.height;
+        const scrollOffset = ((cameraX * 0.22) % bgW + bgW) % bgW;
+        ctx.drawImage(sprites[lvl.bgKey], -scrollOffset, 0, bgW, bgH);
+        ctx.drawImage(sprites[lvl.bgKey], bgW - scrollOffset, 0, bgW, bgH);
     } else if (lvl.sceneType === 'modern_bridge' && ((bgBridgeVideo && bgBridgeVideo.ready && bgBridgeVideo.readyState >= 2) || (sprites.bg_bridge && sprites.bg_bridge.loaded))) {
+        const bgW = canvas.width;
+        const bgH = canvas.height;
+        const scrollOffset = ((cameraX * 0.25) % bgW + bgW) % bgW;
         const bridgeSrc = (bgBridgeVideo && bgBridgeVideo.ready && bgBridgeVideo.readyState >= 2) ? bgBridgeVideo : sprites.bg_bridge;
-        drawSeamlessBg(bridgeSrc, cameraX * 0.25, canvas.width, canvas.height);
+        ctx.drawImage(bridgeSrc, -scrollOffset, 0, bgW, bgH);
+        ctx.drawImage(bridgeSrc, bgW - scrollOffset, 0, bgW, bgH);
         ctx.fillStyle = "rgba(10, 15, 25, 0.16)";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
     } else if (lvl.sceneType === 'cossack_sich' && ((bgSichVideo && bgSichVideo.ready && bgSichVideo.readyState >= 2) || (sprites.bg_sich && sprites.bg_sich.loaded))) {
+        const bgW = canvas.width;
+        const bgH = canvas.height;
+        const scrollOffset = ((cameraX * 0.25) % bgW + bgW) % bgW;
         if (bgSichVideo && bgSichVideo.ready && bgSichVideo.readyState >= 2) {
             ensureBgVideosPlaying();
-            drawSeamlessBg(bgSichVideo, cameraX * 0.25, canvas.width, canvas.height);
+            ctx.drawImage(bgSichVideo, -scrollOffset, 0, bgW, bgH);
+            ctx.drawImage(bgSichVideo, bgW - scrollOffset, 0, bgW, bgH);
         } else {
-            drawSeamlessBg(sprites.bg_sich, cameraX * 0.25, canvas.width, canvas.height);
+            ctx.drawImage(sprites.bg_sich, -scrollOffset, 0, bgW, bgH);
+            ctx.drawImage(sprites.bg_sich, bgW - scrollOffset, 0, bgW, bgH);
         }
     } else if ((bgVillageVideo && bgVillageVideo.ready && bgVillageVideo.readyState >= 2) || (sprites.bg_village && sprites.bg_village.loaded)) {
+        const bgW = canvas.width;
+        const bgH = canvas.height;
+        const scrollOffset = ((cameraX * 0.25) % bgW + bgW) % bgW;
         if (bgVillageVideo && bgVillageVideo.ready && bgVillageVideo.readyState >= 2) {
             ensureBgVideosPlaying();
-            drawSeamlessBg(bgVillageVideo, cameraX * 0.25, canvas.width, canvas.height);
+            ctx.drawImage(bgVillageVideo, -scrollOffset, 0, bgW, bgH);
+            ctx.drawImage(bgVillageVideo, bgW - scrollOffset, 0, bgW, bgH);
         } else {
-            drawSeamlessBg(sprites.bg_village, cameraX * 0.25, canvas.width, canvas.height);
+            ctx.drawImage(sprites.bg_village, -scrollOffset, 0, bgW, bgH);
+            ctx.drawImage(sprites.bg_village, bgW - scrollOffset, 0, bgW, bgH);
         }
     } else {
         const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
@@ -1947,21 +1950,7 @@ function drawWaistHighWheatField(ctx, startX, endX, groundY, heroH, nowSec) {
     ctx.fillStyle = "#2b190c";
     ctx.fillRect(0, groundY + 36, LEVEL_WIDTH, 120);
 
-    // Поле пшениці (по пояс герою) та хати (вищі за героя)
-    const nowSec = performance.now() * 0.003;
     const currentHeroH = (player && player.h) ? player.h : BASE_PLAYER_H;
-    drawWaistHighWheatField(ctx, 220, 1180, groundY, currentHeroH, nowSec);
-    drawWaistHighWheatField(ctx, 1650, 2650, groundY, currentHeroH, nowSec);
-
-    const lvlEra = (LEVELS[currentLevelIdx] && typeof LEVELS[currentLevelIdx].era === 'number') ? LEVELS[currentLevelIdx].era : 0;
-    drawHeroScaleHouse(ctx, 1220, groundY, currentHeroH, lvlEra);
-    drawHeroScaleHouse(ctx, 2720, groundY, currentHeroH, lvlEra);
-
-    // Маки вздовж землі
-    for (let sx = 40; sx < LEVEL_WIDTH - 100; sx += 180) {
-        const sway = Math.sin(nowSec + sx) * 0.14;
-        drawPoppy(ctx, sx, groundY, sway);
-    }
 
     // ДРАБИНИ (новий спрайт ladder_sprite.png)
     for (let lad of ladders) {
