@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#1a120b">
     <link rel="manifest" href="manifest.json">
-    <title>Гетьман 1.6 mini</title>
+    <title>Гетьман 1.8</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,7 +29,7 @@
                 <div class="title-with-trident">
                     <span class="ua-trident" aria-hidden="true">🔱</span>
                     <div>
-                        <h1>⚔️ Гетьман 1.6 mini (12 рівнів)</h1>
+                        <h1>⚔️ Гетьман 1.8 (12 рівнів)</h1>
                         <div class="motto-line">🇺🇦 «Шаблі про волю • Рабів до раю не пускають» 🌾</div>
                     </div>
                 </div>
@@ -85,18 +85,6 @@
         </div>
     </div>
 
-    <div id="pause-modal" class="overlay hidden">
-        <div class="parchment modal-parchment">
-            <h2>⏸ ПАУЗА</h2>
-            <div class="modal-motto">🔱 «Шаблі про волю — рабів до раю не пускають!» 🇺🇦</div>
-            <p>Гру призупинено. Натисніть «Продовжити», щоб повернутися до бою або польоту.</p>
-            <div class="modal-actions">
-                <button onclick="togglePause()">▶ Продовжити</button>
-                <button onclick="returnToMenu()">☰ Меню рівнів</button>
-            </div>
-        </div>
-    </div>
-
     <div id="hud" class="hidden">
         <div class="hud-left">
             
@@ -108,7 +96,6 @@
             <span class="hud-item-badge hud-coins-badge"><span class="hud-coin-icon" aria-hidden="true">🪙</span> Монети: <b id="coin-count">0</b></span>
             <span class="hud-item-badge"><img id="hud-knife-icon" class="hud-icon" src="knife_sprite.png" alt=""> Ножі: <b id="knife-count">3</b></span>
             <span class="hud-item-badge"><img id="hud-pistol-icon" class="hud-icon" src="pistol_sprite.png" alt=""> Пістоль: <b id="pistol-ammo">2</b></span>
-            <button id="btn-pause" class="menu-btn" onclick="togglePause()" title="Пауза">⏸</button>
             <button id="btn-mute" class="menu-btn" onclick="toggleMute()" title="Звук / Музика">🔊</button>
             <button class="menu-btn" onclick="toggleFullscreen()" title="Повний екран">⛶</button>
             <button class="menu-btn" onclick="returnToMenu()" title="Меню">☰</button>

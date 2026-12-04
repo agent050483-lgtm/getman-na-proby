@@ -991,7 +991,6 @@ const COSSACK_PLAT_CATALOG = [
 const PLATFORM_SCALE = 1.35;
 
 function buildLevelPlatforms(lvl, groundY) {
-    if (lvl.flyingCar) return [];
     if (lvl.era !== 0) {
         const rawPlats = [
             { x: 340,  y: groundY - 165, w: 260, h: 18 },
@@ -1098,39 +1097,6 @@ function buildLevelPlatforms(lvl, groundY) {
 
 function buildSixEnemiesForLevel(lvl, groundY, levelPlatforms) {
     const pool = ERA_ENEMY_TYPES[lvl.era] || ERA_ENEMY_TYPES[0];
-    if (lvl.flyingCar) {
-        const skyHeights = [140, 260, 380, 200, 440, 170, 320, 460, 230, 350];
-        const skyX = [600, 950, 1300, 1650, 2000, 2350, 2700, 3050, 3300, 3520];
-        return skyX.map((sx, i) => {
-            const template = pool[i % pool.length];
-            const ew = 104, eh = 90;
-            const topY = Math.max(80, groundY - skyHeights[i % skyHeights.length] - eh);
-            return {
-                x: sx,
-                y: topY,
-                baseY: topY,
-                w: ew,
-                h: eh,
-                vx: Math.abs(template.vx || 2.2),
-                vy: 0,
-                startX: Math.max(300, sx - 120),
-                range: 240,
-                supportY: groundY,
-                platIdx: null,
-                hp: template.hp,
-                era: lvl.era,
-                spriteKey: 'future_enemy',
-                fallbackKey: 'enemy_era2',
-                label: template.label,
-                country: template.country,
-                weapon: template.weapon,
-                lore: template.lore,
-                flying: true,
-                defeated: false,
-                animPhase: i * 1.15
-            };
-        });
-    }
     const placements = (lvl.era === 0 && currentLevelIdx === 0) ? [
         { platIdx: null, x: 520,  range: 180 }, // Земля
         { platIdx: 0,    x: 330,  range: 220 }, // Нижня платформа 1
@@ -1243,8 +1209,23 @@ function initLevel(levelIdx) {
         boostTimer: 0
     };
 
-    cameraX = 0;
-    cameraY = Math.max(0, player.y - canvas.height * 0.65);
+    // Для польотних рівнів герой стартує біля правого краю світу та летить ліворуч.
+    // Камеру одразу ставимо на героя: інакше перший кадр показує лівий край порожнього рівня,
+    // а літаюче авто кілька секунд залишається за межами екрана.
+    const cameraZoom = 0.86;
+    const initialViewW = canvas.width / cameraZoom;
+    const initialViewH = canvas.height / cameraZoom;
+    const initialMaxCamX = Math.max(0, LEVEL_WIDTH - initialViewW);
+    const initialMaxCamY = Math.max(0, (groundY + 52) - initialViewH);
+    const initialAnchorX = player.flyingCar ? 0.68 : 0.35;
+    cameraX = Math.max(0, Math.min(
+        initialMaxCamX,
+        player.x + player.w / 2 - initialViewW * initialAnchorX
+    ));
+    cameraY = Math.max(0, Math.min(
+        initialMaxCamY,
+        player.y + player.h / 2 - initialViewH * 0.58
+    ));
     projectiles = [];
     particles = [];
 
@@ -1327,61 +1308,26 @@ function initLevel(levelIdx) {
 }
 
 function startLevel(levelIdx) {
-    try { ensureAudioUnlocked(); } catch (e) {}
-    try { ensureBgVideosPlaying(); } catch (e) {}
-    try { enterFullscreen(); } catch (e) {}
-    const mainMenu = document.getElementById('main-menu');
-    const hudEl = document.getElementById('hud');
-    const mobCtrl = document.getElementById('mobile-controls');
-    if (mainMenu) mainMenu.classList.add('hidden');
-    if (hudEl) hudEl.classList.remove('hidden');
-    if (mobCtrl) mobCtrl.classList.remove('hidden');
+    ensureAudioUnlocked();
+    ensureBgVideosPlaying();
+    enterFullscreen();
+    document.getElementById('main-menu').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    document.getElementById('mobile-controls').classList.remove('hidden');
     initLevel(levelIdx);
 }
 
-let isPaused = false;
-
-function togglePause() {
-    const pauseModal = document.getElementById('pause-modal');
-    const pauseBtn = document.getElementById('btn-pause');
-    if (!isPaused) {
-        if (!gameRunning) return;
-        isPaused = true;
-        gameRunning = false;
-        if (pauseModal) pauseModal.classList.remove('hidden');
-        if (pauseBtn) pauseBtn.innerText = '▶';
-    } else {
-        isPaused = false;
-        if (pauseModal) pauseModal.classList.add('hidden');
-        if (pauseBtn) pauseBtn.innerText = '⏸';
-        gameRunning = true;
-        requestAnimationFrame(gameLoop);
-    }
-}
-
 function closeHistory() {
-    try { ensureAudioUnlocked(); } catch (e) {}
-    try { ensureBgVideosPlaying(); } catch (e) {}
-    isPaused = false;
-    const pauseModal = document.getElementById('pause-modal');
-    const pauseBtn = document.getElementById('btn-pause');
-    const histModal = document.getElementById('history-modal');
-    if (pauseModal) pauseModal.classList.add('hidden');
-    if (pauseBtn) pauseBtn.innerText = '⏸';
-    if (histModal) histModal.classList.add('hidden');
-    try { playEraMusic(LEVELS[currentLevelIdx].era, currentLevelIdx); } catch (e) {}
+    ensureAudioUnlocked();
+    ensureBgVideosPlaying();
+    document.getElementById('history-modal').classList.add('hidden');
+    playEraMusic(LEVELS[currentLevelIdx].era, currentLevelIdx);
     gameRunning = true;
-    draw();
     requestAnimationFrame(gameLoop);
 }
 
 function returnToMenu() {
     gameRunning = false;
-    isPaused = false;
-    const pauseModal = document.getElementById('pause-modal');
-    const pauseBtn = document.getElementById('btn-pause');
-    if (pauseModal) pauseModal.classList.add('hidden');
-    if (pauseBtn) pauseBtn.innerText = '⏸';
     stopBgm();
     activeEraTab = LEVELS[currentLevelIdx].era;
     document.querySelectorAll('.era-tab').forEach(btn => {
@@ -1968,30 +1914,6 @@ function drawBackground() {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
-    // Окрема атмосфера та підпис для кожного рівня 3-ї епохи (9–12)
-    if (lvl.sceneType && lvl.sceneType.startsWith('future_')) {
-        ctx.save();
-        const fOverlays = {
-            future_1: { tint: "rgba(10, 25, 85, 0.14)", border: "#00e5ff", text: "РІВЕНЬ 9 • НІЧНИЙ НЕОНОВИЙ КИЇВ" },
-            future_2: { tint: "rgba(255, 145, 0, 0.16)", border: "#ffd54f", text: "РІВЕНЬ 10 • СВІТАНОК НАД ДНІПРОМ" },
-            future_3: { tint: "rgba(123, 31, 162, 0.18)", border: "#ea80fc", text: "РІВЕНЬ 11 • ВЕЧІРНІ ВОГНІ МЕГАПОЛІСУ" },
-            future_4: { tint: "rgba(0, 150, 136, 0.16)", border: "#69f0ae", text: "РІВЕНЬ 12 • ЕКО-СТОЛИЦЯ МАЙБУТНЬОГО" }
-        };
-        const cfg = fOverlays[lvl.sceneType] || fOverlays.future_1;
-        ctx.fillStyle = cfg.tint;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.fillStyle = "rgba(8, 15, 32, 0.58)";
-        ctx.fillRect(24, 58, 390, 38);
-        ctx.strokeStyle = cfg.border;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(24, 58, 390, 38);
-        ctx.fillStyle = cfg.border;
-        ctx.font = "bold 18px Oswald, Arial";
-        ctx.fillText(cfg.text, 38, 83);
-        ctx.restore();
-    }
-
     // Тематичний банер на фоні для Чорнобаївки (3-й рівень 3-го блоку) або Кримського мосту
     if (lvl.sceneType === 'chornobaivka') {
         ctx.save();
@@ -2506,7 +2428,6 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyK' || e.code === 'KeyX') throwKnife();
     if (e.code === 'KeyL' || e.code === 'KeyC') shootPistol();
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyB') keys.boost = true;
-    if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
 });
 
 window.addEventListener('keyup', (e) => {
@@ -2545,6 +2466,8 @@ function autoLandscapeFullscreen() {
 }
 
 window.addEventListener('orientationchange', () => setTimeout(autoLandscapeFullscreen, 150));
+window.addEventListener('pointerdown', autoLandscapeFullscreen, { passive: true });
+window.addEventListener('touchend', autoLandscapeFullscreen, { passive: true });
 
 renderLevelsGrid();
 
