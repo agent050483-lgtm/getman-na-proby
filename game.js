@@ -991,6 +991,7 @@ const COSSACK_PLAT_CATALOG = [
 const PLATFORM_SCALE = 1.35;
 
 function buildLevelPlatforms(lvl, groundY) {
+    if (lvl.flyingCar) return [];
     if (lvl.era !== 0) {
         const rawPlats = [
             { x: 340,  y: groundY - 165, w: 260, h: 18 },
@@ -1097,6 +1098,39 @@ function buildLevelPlatforms(lvl, groundY) {
 
 function buildSixEnemiesForLevel(lvl, groundY, levelPlatforms) {
     const pool = ERA_ENEMY_TYPES[lvl.era] || ERA_ENEMY_TYPES[0];
+    if (lvl.flyingCar) {
+        const skyHeights = [140, 260, 380, 200, 440, 170, 320, 460, 230, 350];
+        const skyX = [600, 950, 1300, 1650, 2000, 2350, 2700, 3050, 3300, 3520];
+        return skyX.map((sx, i) => {
+            const template = pool[i % pool.length];
+            const ew = 104, eh = 90;
+            const topY = Math.max(80, groundY - skyHeights[i % skyHeights.length] - eh);
+            return {
+                x: sx,
+                y: topY,
+                baseY: topY,
+                w: ew,
+                h: eh,
+                vx: Math.abs(template.vx || 2.2),
+                vy: 0,
+                startX: Math.max(300, sx - 120),
+                range: 240,
+                supportY: groundY,
+                platIdx: null,
+                hp: template.hp,
+                era: lvl.era,
+                spriteKey: 'future_enemy',
+                fallbackKey: 'enemy_era2',
+                label: template.label,
+                country: template.country,
+                weapon: template.weapon,
+                lore: template.lore,
+                flying: true,
+                defeated: false,
+                animPhase: i * 1.15
+            };
+        });
+    }
     const placements = (lvl.era === 0 && currentLevelIdx === 0) ? [
         { platIdx: null, x: 520,  range: 180 }, // Земля
         { platIdx: 0,    x: 330,  range: 220 }, // Нижня платформа 1
@@ -1302,9 +1336,34 @@ function startLevel(levelIdx) {
     initLevel(levelIdx);
 }
 
+let isPaused = false;
+
+function togglePause() {
+    const pauseModal = document.getElementById('pause-modal');
+    const pauseBtn = document.getElementById('btn-pause');
+    if (!isPaused) {
+        if (!gameRunning) return;
+        isPaused = true;
+        gameRunning = false;
+        if (pauseModal) pauseModal.classList.remove('hidden');
+        if (pauseBtn) pauseBtn.innerText = '▶';
+    } else {
+        isPaused = false;
+        if (pauseModal) pauseModal.classList.add('hidden');
+        if (pauseBtn) pauseBtn.innerText = '⏸';
+        gameRunning = true;
+        requestAnimationFrame(gameLoop);
+    }
+}
+
 function closeHistory() {
     ensureAudioUnlocked();
     ensureBgVideosPlaying();
+    isPaused = false;
+    const pauseModal = document.getElementById('pause-modal');
+    const pauseBtn = document.getElementById('btn-pause');
+    if (pauseModal) pauseModal.classList.add('hidden');
+    if (pauseBtn) pauseBtn.innerText = '⏸';
     document.getElementById('history-modal').classList.add('hidden');
     playEraMusic(LEVELS[currentLevelIdx].era, currentLevelIdx);
     gameRunning = true;
@@ -1313,6 +1372,11 @@ function closeHistory() {
 
 function returnToMenu() {
     gameRunning = false;
+    isPaused = false;
+    const pauseModal = document.getElementById('pause-modal');
+    const pauseBtn = document.getElementById('btn-pause');
+    if (pauseModal) pauseModal.classList.add('hidden');
+    if (pauseBtn) pauseBtn.innerText = '⏸';
     stopBgm();
     activeEraTab = LEVELS[currentLevelIdx].era;
     document.querySelectorAll('.era-tab').forEach(btn => {
@@ -2413,6 +2477,7 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyK' || e.code === 'KeyX') throwKnife();
     if (e.code === 'KeyL' || e.code === 'KeyC') shootPistol();
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyB') keys.boost = true;
+    if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
 });
 
 window.addEventListener('keyup', (e) => {
