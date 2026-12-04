@@ -1327,12 +1327,15 @@ function initLevel(levelIdx) {
 }
 
 function startLevel(levelIdx) {
-    ensureAudioUnlocked();
-    ensureBgVideosPlaying();
-    enterFullscreen();
-    document.getElementById('main-menu').classList.add('hidden');
-    document.getElementById('hud').classList.remove('hidden');
-    document.getElementById('mobile-controls').classList.remove('hidden');
+    try { ensureAudioUnlocked(); } catch (e) {}
+    try { ensureBgVideosPlaying(); } catch (e) {}
+    try { enterFullscreen(); } catch (e) {}
+    const mainMenu = document.getElementById('main-menu');
+    const hudEl = document.getElementById('hud');
+    const mobCtrl = document.getElementById('mobile-controls');
+    if (mainMenu) mainMenu.classList.add('hidden');
+    if (hudEl) hudEl.classList.remove('hidden');
+    if (mobCtrl) mobCtrl.classList.remove('hidden');
     initLevel(levelIdx);
 }
 
@@ -1357,16 +1360,18 @@ function togglePause() {
 }
 
 function closeHistory() {
-    ensureAudioUnlocked();
-    ensureBgVideosPlaying();
+    try { ensureAudioUnlocked(); } catch (e) {}
+    try { ensureBgVideosPlaying(); } catch (e) {}
     isPaused = false;
     const pauseModal = document.getElementById('pause-modal');
     const pauseBtn = document.getElementById('btn-pause');
+    const histModal = document.getElementById('history-modal');
     if (pauseModal) pauseModal.classList.add('hidden');
     if (pauseBtn) pauseBtn.innerText = '⏸';
-    document.getElementById('history-modal').classList.add('hidden');
-    playEraMusic(LEVELS[currentLevelIdx].era, currentLevelIdx);
+    if (histModal) histModal.classList.add('hidden');
+    try { playEraMusic(LEVELS[currentLevelIdx].era, currentLevelIdx); } catch (e) {}
     gameRunning = true;
+    draw();
     requestAnimationFrame(gameLoop);
 }
 
@@ -1963,6 +1968,30 @@ function drawBackground() {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
+    // Окрема атмосфера та підпис для кожного рівня 3-ї епохи (9–12)
+    if (lvl.sceneType && lvl.sceneType.startsWith('future_')) {
+        ctx.save();
+        const fOverlays = {
+            future_1: { tint: "rgba(10, 25, 85, 0.14)", border: "#00e5ff", text: "РІВЕНЬ 9 • НІЧНИЙ НЕОНОВИЙ КИЇВ" },
+            future_2: { tint: "rgba(255, 145, 0, 0.16)", border: "#ffd54f", text: "РІВЕНЬ 10 • СВІТАНОК НАД ДНІПРОМ" },
+            future_3: { tint: "rgba(123, 31, 162, 0.18)", border: "#ea80fc", text: "РІВЕНЬ 11 • ВЕЧІРНІ ВОГНІ МЕГАПОЛІСУ" },
+            future_4: { tint: "rgba(0, 150, 136, 0.16)", border: "#69f0ae", text: "РІВЕНЬ 12 • ЕКО-СТОЛИЦЯ МАЙБУТНЬОГО" }
+        };
+        const cfg = fOverlays[lvl.sceneType] || fOverlays.future_1;
+        ctx.fillStyle = cfg.tint;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "rgba(8, 15, 32, 0.58)";
+        ctx.fillRect(24, 58, 390, 38);
+        ctx.strokeStyle = cfg.border;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(24, 58, 390, 38);
+        ctx.fillStyle = cfg.border;
+        ctx.font = "bold 18px Oswald, Arial";
+        ctx.fillText(cfg.text, 38, 83);
+        ctx.restore();
+    }
+
     // Тематичний банер на фоні для Чорнобаївки (3-й рівень 3-го блоку) або Кримського мосту
     if (lvl.sceneType === 'chornobaivka') {
         ctx.save();
@@ -2516,8 +2545,6 @@ function autoLandscapeFullscreen() {
 }
 
 window.addEventListener('orientationchange', () => setTimeout(autoLandscapeFullscreen, 150));
-window.addEventListener('pointerdown', autoLandscapeFullscreen, { passive: true });
-window.addEventListener('touchend', autoLandscapeFullscreen, { passive: true });
 
 renderLevelsGrid();
 
